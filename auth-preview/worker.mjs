@@ -39,6 +39,14 @@ async function handle(request,env){
   const who=await identity(request,env);
   if(!who)return page('ต้องเข้าสู่ระบบ','<p>กรุณาเข้าผ่านหน้า Google Sign-in ของ Cloudflare Access ที่กำหนดไว้สำหรับ OHO-HILL</p>',401);
   const u=await currentUser(env,who);
+  if(path==='/api/health'){
+    if(request.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
+    if(u?.role!=='owner'||u.status!=='active')return page('ไม่มีสิทธิ์','',403);
+    const expected=['business_audit','business_records','document_counters','member_audit','members','workspace_members','workspaces'];
+    const {results}=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?,?,?,?,?)").bind(...expected).all();
+    const complete=expected.every(name=>results.some(r=>r.name===name));
+    return new Response(JSON.stringify({database:complete?'ready':'incomplete',tables:results.length,expected:expected.length}),{status:complete?200:503,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  }
   if(path.startsWith('/api/business/'))return business(request,env,u);
   if(request.method==='POST'){
     if(!sameOrigin(request,url))return page('คำขอไม่ถูกต้อง','',403);
@@ -91,7 +99,7 @@ async function handle(request,env){
     return page('บัญชีของฉัน',body);
   }
   if(!u||u.status!=='active'||!['owner','accounting'].includes(u.role))return redirect('/account');
-  // Existing pages remain a prototype; no financial records are persisted by this worker.
+  // Existing UI is still local-only; the authenticated API is available separately.
   const response=await env.ASSETS.fetch(request);
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
