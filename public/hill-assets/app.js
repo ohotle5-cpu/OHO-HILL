@@ -96,3 +96,5 @@
   }
   paint();
 })();
+
+;(()=>{const s=document.createElement('script');s.src='/hill-assets/mascot.js';s.defer=true;document.head.append(s)})();
