@@ -1,0 +1,31 @@
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id), form=$('jobForm'), key='oho-schedule-v1', status={pending:'รอยืนยัน',confirmed:'ยืนยันแล้ว',done:'เสร็จแล้ว',cancelled:'ยกเลิก'};
+let jobs=[],editing=null;
+try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))jobs=saved.filter(j=>j&&typeof j.id==='string'&&typeof j.title==='string'&&typeof j.start==='string'&&typeof j.end==='string');}catch{$('formStatus').textContent='เปิดข้อมูลเดิมไม่ได้';}
+const thaiNow=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,16);
+const today=()=>thaiNow().slice(0,10);
+function shift(d,n){const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+const fmt=s=>{const dt=new Date(s+':00+07:00');return Number.isNaN(dt.valueOf())?s:new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(dt)};
+function save(list){try{localStorage.setItem(key,JSON.stringify(list));jobs=list;return true}catch{$('formStatus').textContent='บันทึกไม่ได้ กรุณาตรวจสอบพื้นที่เก็บข้อมูล';return false}}
+function reset(){editing=null;form.reset();form.elements.start.value=today()+'T09:00';form.elements.end.value=today()+'T17:00';$('formTitle').textContent='เพิ่มงาน';$('save').textContent='บันทึกงาน';$('formStatus').textContent='';}
+function crewSet(s){return new Set(String(s||'').split(/[,，]/).map(x=>x.trim().toLowerCase()).filter(Boolean))}
+function conflicts(j){const c=crewSet(j.crew);return jobs.filter(x=>x.id!==j.id&&!['cancelled','done'].includes(x.status)&&x.start<j.end&&x.end>j.start&&[...crewSet(x.crew)].some(n=>c.has(n)))}
+form.addEventListener('submit',e=>{e.preventDefault();const j=Object.fromEntries(new FormData(form));j.title=j.title.trim();j.crew=j.crew.trim();if(!j.title||!j.crew||!j.start||!j.end||j.end<=j.start){$('formStatus').textContent='กรอกชื่องาน ทีมงาน และเวลาจบหลังเวลาเริ่ม';return}
+j.id=editing||crypto.randomUUID();const clashes=['cancelled','done'].includes(j.status)?[]:conflicts(j);if(clashes.length&&!confirm('คิวทีมงานซ้อนกับ '+clashes.map(x=>x.title).join(', ')+' ยืนยันบันทึกหรือไม่?'))return;
+if(save(editing?jobs.map(x=>x.id===editing?j:x):[...jobs,j])){reset();$('formStatus').textContent='บันทึกในเครื่องแล้ว';render()}});
+$('reset').onclick=reset;
+function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
+function btn(txt,cb){const b=el('button',txt,'secondary');b.type='button';b.onclick=cb;return b}
+function edit(j){editing=j.id;for(const k of ['title','crew','start','end','venue','status','note','reminder'])form.elements[k].value=j[k]??'';$('formTitle').textContent='แก้ไขงาน';$('save').textContent='บันทึกการแก้ไข';form.scrollIntoView({behavior:'smooth'});}
+const icsEscape=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+const utc=s=>new Date(s+':00+07:00').toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z');
+function fold(line){const enc=new TextEncoder();let out='',part='';for(const c of line){if(enc.encode(part+c).length>75){out+=part+'\r\n';part=' '+c}else part+=c}return out+part}
+function calendar(j){if(j.status==='cancelled')return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OHO-HILL//Schedule//TH','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+j.id+'@oho-hill.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z'),'DTSTART:'+utc(j.start),'DTEND:'+utc(j.end),'SUMMARY:'+icsEscape(j.title),'LOCATION:'+icsEscape(j.venue),'DESCRIPTION:'+icsEscape('ทีมงาน: '+j.crew+'\n'+(j.note||'')),'STATUS:'+(j.status==='pending'?'TENTATIVE':'CONFIRMED')];const m=Number(j.reminder);if([60,120,1440].includes(m))lines.push('BEGIN:VALARM','TRIGGER:-PT'+m+'M','ACTION:DISPLAY','DESCRIPTION:'+icsEscape('เตือนงาน '+j.title),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const blob=new Blob([lines.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='OHO-job-'+j.id+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function render(){const d=today(),w=shift(d,7);const active=jobs.filter(j=>!['cancelled','done'].includes(j.status));$('todayCount').textContent=active.filter(j=>j.start.slice(0,10)<=d&&j.end>d+'T00:00').length;$('weekCount').textContent=active.filter(j=>j.start.slice(0,10)<=w&&j.end>shift(d,1)+'T00:00').length;$('futureCount').textContent=active.filter(j=>j.start>thaiNow()).length;
+const from=$('from').value,to=$('to').value,q=$('search').value.trim().toLowerCase(),box=$('jobs');box.replaceChildren();if(from&&to&&from>to){$('count').textContent='วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด';return}
+const list=jobs.filter(j=>(!from||j.end>from+'T00:00')&&(!to||j.start<shift(to,1)+'T00:00')&&(!q||[j.title,j.crew,j.venue].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>a.start.localeCompare(b.start));$('count').textContent=list.length+' งาน · เวลาไทย (GMT+7)';if(!list.length)box.append(el('p','ไม่พบงานในช่วงนี้'));
+for(const j of list){const card=el('article',undefined,'job');card.dataset.state=j.status;card.append(el('h3',j.title),el('p',fmt(j.start)+' – '+fmt(j.end)),el('p','ทีมงาน: '+j.crew),el('p','สถานที่: '+(j.venue||'–')),el('p','สถานะ: '+(status[j.status]||'–')));if(j.note)card.append(el('p',j.note));const a=el('div',undefined,'actions');a.append(btn('แก้ไข',()=>edit(j)));if(j.status!=='cancelled')a.append(btn('เพิ่มลงปฏิทิน (.ics)',()=>calendar(j)));a.append(btn('ลบ',()=>{if(confirm('ลบงานนี้จากเครื่อง?')){if(save(jobs.filter(x=>x.id!==j.id))){if(editing===j.id)reset();render()}}}));card.append(a);box.append(card)}}
+function range(a,b){$('from').value=a;$('to').value=b;render()}
+$('today').onclick=()=>range(today(),today());$('week').onclick=()=>range(today(),shift(today(),6));$('month').onclick=()=>{const d=today(),a=d.slice(0,7)+'-01';const t=new Date(a+'T00:00:00Z');t.setUTCMonth(t.getUTCMonth()+1);range(a,shift(t.toISOString().slice(0,10),-1))};$('all').onclick=()=>range('','');for(const id of ['from','to','search'])$(id).addEventListener('input',render);reset();range(today(),shift(today(),30));
+})();
