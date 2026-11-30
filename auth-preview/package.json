@@ -1,0 +1,11 @@
+{
+  "name": "oho-hill-auth-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check worker.mjs"
+  },
+  "dependencies": {
+    "jose": "^6.0.0"
+  }
+}
