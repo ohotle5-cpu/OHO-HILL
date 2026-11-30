@@ -32,5 +32,42 @@ for(const [id,set] of [['qb-logo',x=>logo=x],['qb-stamp',x=>stamp=x]])$(id).onch
 $('qb-print').onclick=()=>{const err=valid();if(err){msg(err);return;}render();window.print();};
 $('qb-json').onclick=()=>{const fields=Object.fromEntries(ids.map(x=>[x,val(x)]));download(JSON.stringify({version:1,kind,fields,rows:data()},null,2),(val('number')||'OHO-document')+'.json','application/json');msg('ส่งออกข้อมูลแล้ว (ไม่รวมรูปตราประทับและโลโก้)');};
 $('qb-load').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>1e6)throw Error();const obj=JSON.parse(await f.text());if(obj.version!==1||!Array.isArray(obj.rows)||obj.rows.length>200)throw Error();ids.forEach(k=>{if(Object.hasOwn(obj.fields||{},k)&&(!['number','date','due'].includes(k)||obj.kind===kind))$('qb-'+k).value=String(obj.fields[k]);});items.replaceChildren();obj.rows.forEach(row);$('qb-registered').checked=false;$('qb-paid').checked=false;$('qb-authorized').checked=false;render();msg('เปิดข้อมูลแล้ว ตรวจสอบและออกเลขเอกสารใหม่ตามประเภท');}catch{msg('เปิดไฟล์ไม่ได้ กรุณาใช้ JSON ที่ส่งออกจากระบบ');}};
-row();render();
+// Explicit, one-time handoff within the current browser tab. No server storage.
+const handoffKey='oho-document-handoff-v1';
+const nextKinds={quote:['invoice','billing'],invoice:['billing','receipt'],billing:['receipt']};
+const next=nextKinds[kind]||[];
+if(next.length){
+  const flow=document.createElement('div');
+  flow.className='qb-actions';
+  flow.innerHTML='<label>สร้างเอกสารต่อจากใบนี้<select id="qb-next-kind">'+next.map(k=>'<option value="'+k+'">'+kinds[k][0]+'</option>').join('')+'</select></label><button type="button" id="qb-next">นำข้อมูลไปสร้างเอกสาร</button><p>นำข้อมูลลูกค้าและรายการไปหน้าถัดไปในแท็บเดิม เลขเอกสาร วันที่ การยืนยันรับเงิน และรูปที่อัปโหลดต้องตรวจสอบใหม่</p>';
+  $('qb-status').before(flow);
+  $('qb-next').onclick=()=>{
+    const target=$('qb-next-kind').value;
+    if(!next.includes(target))return;
+    if(!val('number').trim()||!val('client').trim()||!data().length||data().some(r=>!r.desc.trim()||r.qty<=0)){
+      msg('กรอกเลขที่เอกสาร ลูกค้า และรายการให้ครบก่อนสร้างเอกสารต่อ');return;
+    }
+    const fields=Object.fromEntries(ids.filter(k=>!['number','date','due','ref'].includes(k)).map(k=>[k,val(k)]));
+    fields.ref=val('number').trim();
+    try{
+      sessionStorage.setItem(handoffKey,JSON.stringify({target,created:Date.now(),fields,rows:data()}));
+    }catch{msg('ไม่สามารถส่งข้อมูลในแท็บนี้ได้ กรุณาส่งออก JSON และเปิดในเอกสารใหม่');return;}
+    location.assign('/'+target+'/');
+  };
+}
+row();
+try{
+  const raw=sessionStorage.getItem(handoffKey);
+  if(raw){
+    sessionStorage.removeItem(handoffKey);
+    const obj=JSON.parse(raw);
+    if(obj.target===kind&&Date.now()-obj.created>=0&&Date.now()-obj.created<120000&&Array.isArray(obj.rows)&&obj.rows.length<=200){
+      ids.filter(k=>!['number','date','due'].includes(k)).forEach(k=>{if(Object.hasOwn(obj.fields||{},k))$('qb-'+k).value=String(obj.fields[k]);});
+      items.replaceChildren();obj.rows.forEach(row);
+      $('qb-registered').checked=false;$('qb-paid').checked=false;$('qb-authorized').checked=false;
+      msg('นำข้อมูลจากเอกสารอ้างอิงมาแล้ว กรุณาตรวจสอบ เลือกภาษี และกำหนดเลขเอกสารใหม่ก่อนออกเอกสาร');
+    }
+  }
+}catch{msg('ไม่สามารถเปิดข้อมูลต่อเนื่องได้ กรุณานำเข้า JSON');}
+render();
 })();
