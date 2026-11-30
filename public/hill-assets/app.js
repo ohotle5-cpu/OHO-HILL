@@ -23,7 +23,7 @@
   };
   const empty = (target,msg) => {const tr=row([msg]);tr.firstChild.colSpan=3;target.replaceChildren(tr);};
   function paint() {
-    const data=rows();
+    const data=rows().filter(x=>x.state!=='pending');
     const [a,b]=types.map((kind)=>data.reduce((s,x)=>s+(x.type===kind?Math.round(Number(x.amount)*100):0),0)/100);
     status($('[data-income]'),format.format(a));status($('[data-expense]'),format.format(b));
     status($('[data-net]'),format.format(Math.round(a*100-b*100)/100));
@@ -96,3 +96,5 @@
   }
   paint();
 })();
+
+;(()=>{const s=document.createElement('script');s.src='/hill-assets/mascot.js';s.defer=true;document.head.append(s)})();
