@@ -1,0 +1,21 @@
+{
+  "name": "oho-hill-auth-staging",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "oho-hill-auth-staging",
+      "database_id": "c675964f-9621-4fd4-857d-682b6a54c9ad",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
