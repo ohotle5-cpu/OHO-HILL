@@ -1,0 +1,11 @@
+// Copy to wrangler.jsonc only after creating a separate D1 database and Access app.
+// Do not replace the production configuration before verification.
+{
+ "name": "oho-hill-auth-staging",
+ "main": "worker.mjs",
+ "compatibility_date": "2026-11-30",
+ "assets": {"directory":"../public","binding":"ASSETS","run_worker_first":true},
+ "d1_databases": [{"binding":"DB","database_name":"oho-hill-auth-staging","database_id":"c675964f-9621-4fd4-857d-682b6a54c9ad","migrations_dir":"migrations"}],
+ "vars": {"TEAM_DOMAIN":"https://REPLACE.cloudflareaccess.com","POLICY_AUD":"REPLACE_WITH_ACCESS_APPLICATION_AUD"}
+ // Set OWNER_EMAIL as a Worker secret, never commit an actual email or credentials.
+}

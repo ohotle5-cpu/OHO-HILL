@@ -1,0 +1,17 @@
+# OHO-HILL Google login + D1 (staging only)
+
+This draft adds a fail-closed Worker gate, Google authentication through Cloudflare Access, account registration, owner approval/revocation, an employee-only account page, and an audit table. It does not create the cloud resources or persist accounting documents. Existing financial pages are demo/local-only. No production deployment is included.
+
+## Setup by account owner
+
+1. Create a Google OAuth web client using the exact callback URL shown in Cloudflare's Google identity-provider setup. Add Google as an identity provider in Cloudflare Zero Trust. Do not send secrets in chat or commit them to GitHub. https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/google/
+2. Create a separate staging D1 database and Access application for the staging hostname. Protect production and preview hostnames before serving private data. Configure the Access app to permit only the Google identity provider, and start with explicit test-account email allowlists (including the owner's verified Google account). Avoid Bypass and service-token policies for this app. Record the Access team domain and application audience. The application independently blocks all pending or revoked users from financial routes.
+3. In this directory, install dependencies with npm install; run npm run check. Copy wrangler.example.jsonc to wrangler.jsonc and fill the staging D1 ID, team domain and audience. Use Wrangler secret put OWNER_EMAIL for the verified owner account. Do not put actual customer or staff information into the public repository.
+4. Apply the D1 migration in staging and deploy only after the Access app is configured. With Wrangler installed: npx wrangler d1 migrations apply oho-hill-auth-staging --remote; npx wrangler deploy. Configure all alternate hostnames/preview URLs or disable them. This is a distinct staging app, not the existing production Worker.
+5. Verify anonymous requests are rejected (including direct asset/API paths), wrong-audience/expired tokens are rejected, owner sign-in creates exactly one owner, unknown Google accounts can register only if Access admits them, pending users cannot access documents, approved employees can view only the account page, accounting users may view the existing demo pages, owner can approve/revoke, revoked accounts cannot access protected content, and cross-origin POSTs are rejected. Test Safari iPhone/iPad, Chrome Android, and desktop. Confirm sign-out and private/no-store caching.
+
+Cloudflare Access static asset routing does not supply ctx.access to the user Worker; the draft therefore verifies the signed Access JWT against the configured issuer and audience with jose, and runs the Worker first. The Google-only Access policy is a required deployment precondition. The owner is bootstrapped once from a verified email, then identified by Access subject. Use a tightly controlled owner mailbox and recovery procedure.
+
+## Next
+
+Implement private D1 customer/job/document/payment storage, server-side access checks for each operation, transactional unique document numbering, immutable issued-document history, backups, and authorized logo/stamp storage. Integrate employee scheduling and restricted views. No real business records should enter the system until those controls and the tax/company identity are verified. This draft has not been browser-tested or deployed.
