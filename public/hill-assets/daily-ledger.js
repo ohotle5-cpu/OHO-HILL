@@ -1,0 +1,29 @@
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id), form=$('dailyForm'), key='oho-demo-entries';
+const today=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+const fmt=n=>new Intl.NumberFormat('th-TH',{style:'currency',currency:'THB'}).format(n/100);
+const valid=x=>x&&['รายรับ','รายจ่าย'].includes(x.type)&&typeof x.name==='string'&&Number.isFinite(Number(x.amount))&&Number(x.amount)>0&&Number(x.amount)<=1e9;
+let editing=null;
+function read(k){const a=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(a))throw Error('invalid storage');return a}
+function load(){try{return read(key)}catch{$('dailyStatus').textContent='เปิดข้อมูลไม่ได้ กรุณาอย่าบันทึกทับ';return []}}
+function write(a){try{localStorage.setItem(key,JSON.stringify(a));return true}catch{$('dailyStatus').textContent='บันทึกไม่ได้';return false}}
+function option(value,label){const o=document.createElement('option');o.value=value;o.textContent=label;return o}
+function jobs(){let j=[];try{j=read('oho-schedule-v1')}catch{}return j.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string')}
+function refreshJobs(){const sel=form.elements.jobId, before=sel.value;sel.replaceChildren(option('','ไม่ผูกงาน'),...jobs().map(j=>option(j.id,j.title+' · '+String(j.start||'').slice(0,10))));if(before&&![...sel.options].some(o=>o.value===before))sel.append(option(before,'งานเดิม (ไม่พบในตาราง)'));sel.value=before}
+function reset(){editing=null;form.reset();form.elements.date.value=$('day').value||today();refreshJobs();$('save').textContent='บันทึกรายการ'}
+function visible(){const day=$('day').value,state=$('stateFilter').value,q=$('search').value.trim().toLowerCase();return load().map((x,i)=>({x,i})).filter(({x})=>valid(x)&&(!day||x.date===day)&&(!state||(x.state||'paid')===state)&&(!q||[x.name,x.person,x.jobTitle,x.category].join(' ').toLowerCase().includes(q)))}
+function action(label,fn){const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=label;b.onclick=fn;return b}
+function paint(){const a=visible();let income=0,expense=0,receivable=0,payable=0;for(const {x} of a){const n=Math.round(Number(x.amount)*100);if(x.state==='pending'){if(x.type==='รายรับ')receivable+=n;else payable+=n}else if(x.type==='รายรับ')income+=n;else expense+=n}
+for(const [id,n] of Object.entries({income,expense,net:income-expense,receivable,payable}))$(id).textContent=fmt(n);
+const target=$('entries');target.replaceChildren();if(!a.length){target.textContent='ยังไม่มีรายการในช่วงนี้';return}
+for(const {x,i} of a){const box=document.createElement('article');box.className='panel';const title=document.createElement('strong');title.textContent=x.type+' · '+fmt(Math.round(Number(x.amount)*100))+' · '+(x.state==='pending'?'ค้างชำระ':'รับ / จ่ายแล้ว');const desc=document.createElement('p');desc.textContent=[x.date||'ไม่ระบุวันที่',x.jobTitle,x.category,x.person,x.name,x.note].filter(Boolean).join(' · ');box.append(title,desc,action('แก้ไข',()=>edit(x,i)),action('ลบ',()=>{if(!confirm('ลบรายการนี้?'))return;change(x,i,null)}));if(x.state==='pending')box.append(action('รับ / จ่ายแล้ว',()=>{const d=prompt('วันที่รับ / จ่ายเงินจริง (YYYY-MM-DD)',today());if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||Number.isNaN(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d){$('dailyStatus').textContent='วันที่ไม่ถูกต้อง';return}change(x,i,{...x,dueDate:x.date,date:d,state:'paid'})}));target.append(box)}}
+function change(original,i,replacement){try{const a=read(key);if(JSON.stringify(a[i])!==JSON.stringify(original))throw Error('changed');if(replacement===null)a.splice(i,1);else a[i]=replacement;if(write(a)){reset();paint();$('dailyStatus').textContent='บันทึกการเปลี่ยนแปลงแล้ว'}}catch{$('dailyStatus').textContent='ข้อมูลเปลี่ยนจากอีกหน้าต่าง กรุณาโหลดหน้าใหม่'}}
+function edit(x,i){editing={x,i};refreshJobs();if(x.jobId&&![...form.elements.jobId.options].some(o=>o.value===x.jobId))form.elements.jobId.append(option(x.jobId,x.jobTitle||'งานเดิม'));for(const k of ['type','name','amount','date','state','category','person','jobId','note'])form.elements[k].value=x[k]??(k==='state'?'paid':k==='category'?'อื่น ๆ':'');if(!form.elements.category.value)form.elements.category.value='อื่น ๆ';$('save').textContent='บันทึกการแก้ไข';form.scrollIntoView({behavior:'smooth'})}
+form.addEventListener('submit',e=>{e.preventDefault();const v=Object.fromEntries(new FormData(form));v.name=v.name.trim();v.jobTitle=jobs().find(j=>j.id===v.jobId)?.title||(editing?.x.jobId===v.jobId?editing.x.jobTitle:'')||'';if(!v.name||!valid(v)||!v.date||!['paid','pending'].includes(v.state))return;if(editing){change(editing.x,editing.i,{...editing.x,...v});return}try{const a=read(key);if(write([{...v,id:crypto.randomUUID()},...a])){reset();paint();$('dailyStatus').textContent='บันทึกในเครื่องนี้แล้ว'}}catch{$('dailyStatus').textContent='บันทึกไม่ได้'}});
+$('day').value=today();$('today').onclick=()=>{$('day').value=today();paint();if(!editing)form.elements.date.value=today()};$('all').onclick=()=>{$('day').value='';paint()};$('cancel').onclick=reset;
+for(const id of ['day','stateFilter','search'])$(id).addEventListener(id==='search'?'input':'change',paint);
+$('csv').onclick=()=>{const fields=['date','type','state','jobTitle','category','person','name','amount','note'];const quote=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};const body=[fields.map(quote).join(','),...visible().map(({x})=>fields.map(k=>quote(k==='state'?(x.state||'paid'):x[k])).join(','))].join('\r\n');const u=URL.createObjectURL(new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='OHO-daily-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+window.addEventListener('storage',e=>{if(e.key===key)paint();if(e.key==='oho-schedule-v1')refreshJobs()});
+reset();paint();
+})();
