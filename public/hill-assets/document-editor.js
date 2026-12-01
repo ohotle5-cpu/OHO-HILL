@@ -15,8 +15,7 @@ const quoteCatalogGroups={
     "Blackmagic DeckLink 8K Pro"
   ],
   "Cameras": [
-    "Sony FX6 Cinema Camera",
-    "Sony FX6"
+    "Sony FX6 Cinema Camera"
   ],
   "Lenses": [
     "Sony FE 16-35mm f/2.8 Lens",
@@ -86,6 +85,20 @@ const quoteCatalogGroups={
     "ค่าเดินทาง"
   ]
 };
+// Legacy aliases are resolved only for new quotation catalog/sample selections.
+const quoteCatalogAliases={
+  "Sony FX6": "Sony FX6 Cinema Camera",
+  "Sony FE 16-35mm f/2.8": "Sony FE 16-35mm f/2.8 Lens",
+  "Sony FE 28-135mm f/4": "Sony FE 28-135mm f/4 Servo Zoom Lens",
+  "Atomos Ninja V": "Atomos Ninja V Monitor / Recorder",
+  "Atomos Sumo SE 19-inch": "Atomos Sumo SE 19-inch Monitor",
+  "Atomos Shogun Recorder": "Atomos Shogun Monitor / Recorder (E Cam)",
+  "Hollyland Solidcom C1 Pro": "Hollyland Solidcom C1 Pro Intercom",
+  "Camera Assistant (12-hour shift)": "Camera Assistant (12-hour shift per person)",
+  "EasyRig": "EasyRig Camera Support System",
+  "Canare SDI Cable 25m": "Canare 25m SDI Cable Drum",
+  "Canare SDI Cable 5m": "Canare Short SDI Cable (~5m)"
+};
 const quoteCatalog=[...new Set(Object.values(quoteCatalogGroups).flat())];
 const fmt=n=>(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const money=v=>Math.round(Math.max(0,Math.min(1e9,Number(v)||0))*100);
@@ -108,7 +121,7 @@ paper.innerHTML='<div class="qb-head">'+(logo?'<img class="qb-logo" src="'+logo+
 function valid(){const rows=data();if((val('wht')==='7'||(val('wht')==='line'&&rows.some(r=>r.rate===7)))&&!$('qb-wht7-confirm').checked)return 'กรุณาตรวจสอบและยืนยันว่าอัตราหัก ณ ที่จ่าย 7% ใช้ได้กับงานนี้';if(kind==='quote'&&!val('client').trim())return 'กรุณากรอกนามลูกค้า';if(!val('number').trim()){return 'กรุณากรอกเลขที่เอกสารที่ไม่ซ้ำ';}if(!rows.length||rows.some(x=>!x.desc.trim()||x.qty<=0)){return 'กรุณากรอกรายการและจำนวนให้ครบ';}if((kind==='tax'||val('vat')==='7')&&!$('qb-registered').checked)return 'กรุณายืนยันสถานะจด VAT ก่อนออกเอกสาร';if(kind==='tax'&&(!val('client').trim()||!val('clientaddress').trim()||!/^\d{13}$/.test(val('companytax'))||!val('clienttax').trim()||val('vat')!=='7'))return 'ใบกำกับภาษีต้องมีข้อมูลผู้ซื้อและผู้ขายครบและเลือก VAT ให้ถูกต้อง';if(kind==='receipt'&&(!$('qb-paid').checked||!val('client').trim()||!val('due')))return 'ยืนยันรับเงินจริง กรอกผู้ชำระและวันที่รับเงินก่อน';return '';}
 function msg(s){$('qb-status').textContent=s;}
 function download(bytes,name,type){const blob=new Blob([bytes],{type});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
-$('qb-add').onclick=()=>{row();render()};$('qb-sample').onclick=()=>{items.replaceChildren();catalog.slice(9,18).forEach(desc=>row({desc}));render();msg('เพิ่มรายการตัวอย่างแล้ว กรุณากรอกราคาและจำนวนตามจริง');};
+$('qb-add').onclick=()=>{row();render()};$('qb-sample').onclick=()=>{items.replaceChildren();catalog.slice(9,18).forEach(desc=>row({desc:kind==='quote'?(quoteCatalogAliases[desc]||desc):desc}));render();msg('เพิ่มรายการตัวอย่างแล้ว กรุณากรอกราคาและจำนวนตามจริง');};
 root.addEventListener('input',render);root.addEventListener('change',render);
 for(const [id,set] of [['qb-logo',x=>logo=x],['qb-stamp',x=>stamp=x]])$(id).onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>5e6){msg('ใช้รูป PNG, JPEG หรือ WebP ไม่เกิน 5 MB');return;}const reader=new FileReader();reader.onload=()=>{set(reader.result);render()};reader.readAsDataURL(f);};
 $('qb-print').onclick=()=>{const err=valid();if(err){msg(err);return;}render();window.print();};
