@@ -131,7 +131,7 @@ $('qb-load').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>1e6)
 const handoffKey='oho-document-handoff-v1';
 const nextKinds={quote:['invoice','billing'],invoice:['billing','receipt'],billing:['receipt']};
 const next=nextKinds[kind]||[];
-if(next.length){
+if(next.length&&!new URLSearchParams(location.search).has('register')){
   const flow=document.createElement('div');
   flow.className='qb-actions';
   flow.innerHTML='<label>สร้างเอกสารต่อจากใบนี้<select id="qb-next-kind">'+next.map(k=>'<option value="'+k+'">'+kinds[k][0]+'</option>').join('')+'</select></label><button type="button" id="qb-next">นำข้อมูลไปสร้างเอกสาร</button><p>นำข้อมูลลูกค้าและรายการไปหน้าถัดไปในแท็บเดิม เลขเอกสาร วันที่ การยืนยันรับเงิน และรูปที่อัปโหลดต้องตรวจสอบใหม่</p>';
@@ -165,7 +165,42 @@ try{
   }
 }catch{msg('ไม่สามารถเปิดข้อมูลต่อเนื่องได้ กรุณานำเข้า JSON');}
 
-if(kind==='quote'){
+const registerId=new URLSearchParams(location.search).get('register');
+const linkedRegister=['quote','invoice','receipt'].includes(kind)&&registerId&&/^[a-f0-9-]{36}$/.test(registerId);
+if(linkedRegister){
+ const controls=document.createElement('div');controls.className='qb-actions';
+ const link=document.createElement('a');link.href='/document-register';link.textContent='กลับทะเบียนเอกสาร';
+ const save=document.createElement('button');save.type='button';save.textContent='บันทึกร่างลงทะเบียน';save.disabled=true;
+ const status=document.createElement('p');status.setAttribute('role','status');status.textContent='กำลังโหลดร่าง';
+ controls.append(link,save,status);$('qb-status').before(controls);
+ let edited=false,draft;
+ const url='/api/document-register/draft?'+new URLSearchParams({kind,id:registerId});
+ root.addEventListener('input',()=>{edited=true;},{once:true});
+ fetch(url,{credentials:'same-origin',cache:'no-store'})
+  .then(r=>{if(!r.ok||!/^application\/json\b/i.test(r.headers.get('content-type')||''))throw Error();return r.json();})
+  .then(p=>{
+   if(edited){status.textContent='ไม่ได้โหลดทับข้อมูลที่กำลังแก้ กรุณาเปิดจากทะเบียนใหม่';return;}
+   for(const k of ids)if(Object.hasOwn(p.fields,k))$('qb-'+k).value=p.fields[k];
+   items.replaceChildren();p.rows.forEach(row);render();
+   draft=p;save.disabled=!p.editable;
+   status.textContent=p.editable?'แก้ข้อมูลแล้วกดบันทึกร่าง การบันทึกไม่ใช่การออกเอกสารจริง':'เปิดดูร่างย้อนหลัง ขั้นตอนนี้ปิดการแก้ไขแล้ว';
+  }).catch(()=>{status.textContent='เปิดร่างไม่ได้ กรุณาตรวจสอบสิทธิ์หรือสถานะทะเบียน';});
+ save.onclick=async()=>{
+  if(!draft?.editable||save.disabled)return;
+  save.disabled=true;
+  try{
+   const r=await fetch(url,{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:draft.version,baseRevision:draft.baseRevision,fields:Object.fromEntries(ids.map(k=>[k,val(k)])),rows:data()})});
+   if(r.status===409){draft.editable=false;throw Error('ร่างถูกแก้จากอีกเครื่องหรือสถานะเปลี่ยนแล้ว กรุณากลับทะเบียนและเปิดฉบับล่าสุด');}
+   if(r.status===400)throw Error('กรอกชื่องาน ลูกค้า รายการ จำนวน และราคาให้ถูกต้อง');
+   if(!r.ok||!/^application\/json\b/i.test(r.headers.get('content-type')||''))throw Error('บันทึกไม่ได้ กรุณาลองใหม่');
+   const result=await r.json();
+   if(result.version!==draft.version+1)throw Error('ไม่สามารถยืนยันว่าบันทึกสำเร็จ');
+   draft.version=result.version;
+   status.textContent='บันทึกร่างลงทะเบียนแล้ว เปิดจากเครื่องอื่นได้';
+  }catch(e){status.textContent=e.message;}finally{save.disabled=!draft.editable;}
+ };
+}
+if(kind==='quote'&&!linkedRegister){
  const quoteHistoryEndpoint='/api/business/document';
  const stages={draft:'ฉบับร่าง / Draft',sent:'ส่งใบเสนอราคาแล้ว / Sent',accepted:'ลูกค้าอนุมัติ / Accepted',awaiting_invoice:'รอออกใบแจ้งหนี้ / Awaiting invoice',invoiced:'ออกใบแจ้งหนี้แล้ว / Invoiced',awaiting_payment:'รอชำระเงิน / Awaiting payment',paid:'ชำระแล้ว (ยืนยันเอง) / Paid',declined:'ลูกค้าไม่อนุมัติ / Declined',cancelled:'ยกเลิก / Cancelled'};
  let activeId=null,activeVersion=0,busy=false,records=[],nextCursor='';

@@ -1,5 +1,6 @@
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 import { business } from './business.mjs';
+import { eligible, register } from './document-register.mjs';
 
 const headers = {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -69,6 +70,7 @@ async function handle(request,env){
     const complete=expected.every(name=>results.some(r=>r.name===name));
     return new Response(JSON.stringify({database:complete?'ready':'incomplete',tables:results.length,expected:expected.length}),{status:complete?200:503,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
+  if(path==='/document-register'||path==='/document-register/'||path==='/api/document-register/draft')return register(request,env,u);
   if(path.startsWith('/api/business/'))return business(request,env,u);
   if(request.method==='POST'){
     if(!sameOrigin(request,url))return page('คำขอไม่ถูกต้อง','',403);
@@ -114,6 +116,7 @@ async function handle(request,env){
   }
   if(path==='/account'||path==='/account/'){
     let body=accountBody(who,u);
+    if(eligible(u))body+='<article><h2>เอกสารและสถานะงาน</h2><a class="action" href="/document-register">เปิดทะเบียนเอกสาร</a></article>';
     if(!u)body+='<article><h2>ลงทะเบียนพนักงาน</h2><p>ส่งคำขอให้เจ้าของอนุมัติก่อนเข้าถึงข้อมูลบริษัท</p><form method="post" action="/account/register"><button>ส่งคำขอลงทะเบียน</button></form></article>';
     else if(u.status!=='active')body+='<p>ยังไม่สามารถเปิดข้อมูลบริษัทได้ กรุณาติดต่อเจ้าของระบบ</p>';
     else if(u.role==='employee')body+='<article><h2>พื้นที่พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p><a class="action" href="/">กลับไปหน้าหลัก</a></p></article>';
