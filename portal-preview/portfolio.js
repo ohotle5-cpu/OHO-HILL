@@ -1,6 +1,6 @@
 'use strict';
 const category=['สัมมนา','ทีวีซีและโฆษณา','พรีเซนต์บริษัท','ตู้คีออส','ไลฟ์และซาวด์','ถ่ายทอดกีฬาสด'];
-const posts=[
+let posts=[
  {title:'myHyundaiCare · Motor Expo',cat:'ตู้คีออส',description:'เกมอินเทอร์แอกทีฟสำหรับตู้สัมผัสในงานแสดงรถยนต์',media:'',facebook:''},
  {title:'งานถ่ายทอดสดกีฬา · ซีเกมส์',cat:'ถ่ายทอดกีฬาสด',description:'ตัวอย่างหมวดงานถ่ายทอดสดกีฬา รอตรวจชื่อเครดิตและสื่อก่อนเผยแพร่',media:'',facebook:''}
 ];
@@ -22,3 +22,9 @@ byId('count').textContent=shown?'แสดง '+shown+' รายการใน
 controls('categories',['ทั้งหมด',...category],cat,v=>cat=v);
 controls('formats',['ทุกสื่อ','ภาพนิ่ง','วิดีโอ'],format,v=>format=v);
 render();
+fetch('./portfolio-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(data=>{
+ if(!data||!Array.isArray(data.posts))return;
+ posts=data.posts.slice(0,200).filter(p=>p&&typeof p.title==='string'&&typeof p.description==='string'&&category.includes(p.cat)&&['ภาพนิ่ง','วิดีโอ'].includes(p.format));
+ const cover=link(data.cover);if(cover){const img=byId('cover-art');img.referrerPolicy='no-referrer';img.src=cover;img.hidden=false;}
+ render();
+}).catch(()=>{});
