@@ -47,11 +47,11 @@ function signedInHeader(response,who,user,homepage) {
   const baseBranding='<style>.oho-brand-art{display:block;width:auto;height:auto;color:inherit}.site-head .brand .oho-brand-art{width:clamp(86px,14vw,126px);height:auto}.entry-hero h1 .oho-brand-art{width:clamp(168px,36vw,335px);height:auto}</style>';
   const transform=new HTMLRewriter()
     .on('header.site-head a.brand',{element(e){e.setAttribute('aria-label','OHO Production หน้าแรก');e.setInnerContent(ohoBrand('header'),{html:true});}})
-    .on('.entry-hero h1',{element(e){e.setInnerContent(ohoBrand('hero'),{html:true});}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
     .on('head',{element(e){e.append(baseBranding,{html:true});}});
   if(!homepage)return transform.transform(response);
   return transform
+    .on('.entry-hero h1',{element(e){e.setInnerContent(ohoBrand('hero'),{html:true});}})
     .on('head',{element(e){e.append(css,{html:true});}})
     .on('.site-head .bar',{element(e){e.append(profile,{html:true});}})
     .transform(response);
