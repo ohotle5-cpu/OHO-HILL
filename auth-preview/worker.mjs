@@ -69,11 +69,17 @@ async function handle(request,env){
       if(!u)await env.DB.prepare("INSERT OR IGNORE INTO members(id,email,role,status) VALUES(?,?,'employee','pending')").bind(who.id,who.email).run();
       return redirect('/account');
     }
-    if(path==='/account/approve'||path==='/account/revoke'){
+    if(path==='/account/approve'||path==='/account/revoke'||path==='/account/allow-accounting'){
       if(u?.role!=='owner'||u.status!=='active')return page('ไม่มีสิทธิ์','',403);
       const id=form.get('id')||'', role=form.get('role')||'';
       if(!id||id.length>256||id===u.id)return page('คำขอไม่ถูกต้อง','',400);
-      if(path.endsWith('/approve')){
+      if(path==='/account/allow-accounting'){
+        // Only the active owner can grant document pages to a selected active employee.
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO member_audit(actor_id,target_id,action,role) SELECT ?,id,'approve','accounting' FROM members WHERE id=? AND role='employee' AND status='active'").bind(u.id,id),
+          env.DB.prepare("UPDATE members SET role='accounting',updated_at=CURRENT_TIMESTAMP WHERE id=? AND role='employee' AND status='active'").bind(id)
+        ]);
+      }else if(path.endsWith('/approve')){
         if(!['employee','accounting'].includes(role))return page('สิทธิ์ไม่ถูกต้อง','',400);
         await env.DB.batch([
           env.DB.prepare("INSERT INTO member_audit(actor_id,target_id,action,role) SELECT ?,id,'approve',? FROM members WHERE id=? AND role!='owner' AND status='pending'").bind(u.id,role,id),
@@ -108,6 +114,7 @@ async function handle(request,env){
       for(const m of results){
         body+='<article><strong>'+esc(m.email)+'</strong><p>'+esc(m.role)+' · '+esc(m.status)+'</p>';
         if(m.status==='pending')body+='<form method="post" action="/account/approve"><input type="hidden" name="id" value="'+esc(m.id)+'"><select name="role" aria-label="สิทธิ์"><option value="employee">พนักงาน</option><option value="accounting">บัญชี</option></select><button>อนุมัติ</button></form>';
+        if(m.status==='active'&&m.role==='employee')body+='<form method="post" action="/account/allow-accounting"><input type="hidden" name="id" value="'+esc(m.id)+'"><button>ให้สิทธิ์ทำเอกสาร</button></form>';
         if(m.status!=='revoked')body+='<form method="post" action="/account/revoke"><input type="hidden" name="id" value="'+esc(m.id)+'"><button>ระงับสิทธิ์</button></form>';
         body+='</article>';
       }
