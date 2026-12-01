@@ -165,6 +165,24 @@ try{
   }
 }catch{msg('ไม่สามารถเปิดข้อมูลต่อเนื่องได้ กรุณานำเข้า JSON');}
 
+const registerId=new URLSearchParams(location.search).get('register');
+if(['quote','invoice','receipt'].includes(kind)){
+ const link=document.createElement('a');
+ link.href='/document-register';link.textContent='เปิดทะเบียนเอกสารและสถานะงาน';
+ if(registerId&&/^[a-f0-9-]{36}$/.test(registerId)){
+  $('qb-status').before(link);
+  let edited=false;
+  root.addEventListener('input',()=>{edited=true;},{once:true});
+  fetch('/api/document-register/draft?'+new URLSearchParams({kind,id:registerId}),{credentials:'same-origin',cache:'no-store'})
+   .then(r=>{if(!r.ok||!/^application\/json\b/i.test(r.headers.get('content-type')||''))throw Error();return r.json();})
+   .then(p=>{
+    if(edited){msg('ไม่ได้โหลดร่างทับข้อมูลที่กำลังแก้ กรุณาเปิดจากทะเบียนเอกสารใหม่');return;}
+    for(const k of ['client','project','ref'])if(ids.includes(k))$('qb-'+k).value=p.fields[k];
+    items.replaceChildren();p.rows.forEach(row);render();
+    msg('เปิดสำเนาร่างจากทะเบียนเอกสารแล้ว การแก้ในฟอร์มนี้ไม่เปลี่ยนทะเบียนเอกสารอัตโนมัติ');
+   }).catch(()=>msg('เปิดร่างจากทะเบียนเอกสารไม่ได้ กรุณาตรวจสอบสิทธิ์และสถานะงาน'));
+ }
+}
 if(kind==='quote'){
  const quoteHistoryEndpoint='/api/business/document';
  const stages={draft:'ฉบับร่าง / Draft',sent:'ส่งใบเสนอราคาแล้ว / Sent',accepted:'ลูกค้าอนุมัติ / Accepted',awaiting_invoice:'รอออกใบแจ้งหนี้ / Awaiting invoice',invoiced:'ออกใบแจ้งหนี้แล้ว / Invoiced',awaiting_payment:'รอชำระเงิน / Awaiting payment',paid:'ชำระแล้ว (ยืนยันเอง) / Paid',declined:'ลูกค้าไม่อนุมัติ / Declined',cancelled:'ยกเลิก / Cancelled'};
