@@ -1,5 +1,6 @@
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 import { business } from './business.mjs';
+import { documentFiles } from './document-files.mjs';
 
 const headers = {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -57,6 +58,7 @@ async function handle(request,env){
     const complete=expected.every(name=>results.some(r=>r.name===name));
     return new Response(JSON.stringify({database:complete?'ready':'incomplete',tables:results.length,expected:expected.length}),{status:complete?200:503,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
+  if(path==='/account/files'||path.startsWith('/account/files/'))return documentFiles(request,env,u,page,esc);
   if(path.startsWith('/api/business/'))return business(request,env,u);
   if(request.method==='POST'){
     if(!sameOrigin(request,url))return page('คำขอไม่ถูกต้อง','',403);
@@ -98,6 +100,7 @@ async function handle(request,env){
     else body+='<p><a class="action" href="/">เปิดแดชบอร์ดเดิม (ทดลอง)</a></p>';
     if(u?.role==='owner'&&u.status==='active'){
       const {results}=await env.DB.prepare("SELECT id,email,role,status FROM members WHERE role!='owner' ORDER BY created_at DESC LIMIT 500").all();
+      body+='<p><a class="action" href="/account/files">เปิดคลังใบเสนอราคาและใบเสร็จ PDF</a></p>';
       const counts=await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM members WHERE role!='owner'").first();
       body+='<h2 id="staff-management">จัดการพนักงาน</h2><div class="account-summary"><div><strong>'+Number(counts?.total||0)+'</strong><span>บัญชีพนักงานทั้งหมด</span></div><div><strong>'+Number(counts?.pending||0)+'</strong><span>รออนุมัติ</span></div><div><strong>'+Number(counts?.active||0)+'</strong><span>อนุมัติแล้ว</span></div></div><p>นับจากบัญชีที่ลงทะเบียน ไม่ใช่จำนวนคนที่กำลังออนไลน์ · แสดงรายชื่อไม่เกิน 500 บัญชีล่าสุด</p>';
       for(const m of results){
