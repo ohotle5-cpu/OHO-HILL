@@ -34,6 +34,15 @@ function accountBody(identity,u){
   const top='<article><p>บัญชี Google: '+esc(identity.email)+'</p><p>สถานะ: '+esc(u?.status==='active'?'อนุมัติแล้ว':u?.status==='pending'?'รออนุมัติ':u?.status==='revoked'?'ระงับสิทธิ์':'ยังไม่ลงทะเบียน')+'</p></article>';
   return top+'<p><a href="/cdn-cgi/access/logout">ออกจากระบบ</a></p>';
 }
+function signedInHeader(response,who) {
+  const email=esc(who.email);
+  const profile='<nav class="oho-session" aria-label="บัญชีที่เข้าสู่ระบบ"><a class="oho-session-profile" href="/account"><span>ล็อกอินแล้ว</span><strong>'+email+'</strong></a><a class="oho-session-logout" href="/cdn-cgi/access/logout">ออกจากระบบ</a></nav>';
+  const css='<style>.site-head .oho-session{display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;min-width:0}.oho-session-profile,.oho-session-logout{color:inherit;text-decoration:none}.oho-session-profile{display:grid;min-width:0;gap:.15rem}.oho-session-profile span{font-size:.7rem;color:#b5d4bf}.oho-session-profile strong{font-size:.81rem;max-width:32ch;overflow-wrap:anywhere}.oho-session-logout{font-size:.77rem;white-space:nowrap;border:1px solid var(--line,#668077);border-radius:.65rem;padding:.35rem .55rem}.oho-session a:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(max-width:580px){.site-head .bar{flex-wrap:wrap}.site-head .oho-session{width:100%;justify-content:flex-end;padding-block:.2rem}.oho-session-profile strong{font-size:.75rem}}</style>';
+  return new HTMLRewriter()
+    .on('head',{element(e){e.append(css,{html:true});}})
+    .on('.site-head .bar',{element(e){e.append(profile,{html:true});}})
+    .transform(response);
+}
 async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
   const who=await identity(request,env);
@@ -102,6 +111,10 @@ async function handle(request,env){
   // Existing UI is still local-only; the authenticated API is available separately.
   const response=await env.ASSETS.fetch(request);
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
-  return new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
+  const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
+  if(request.method==='GET'&&response.ok&&(path==='/'||path==='/index.html')&&/^text\/html\b/i.test(safe.get('Content-Type')||'')){
+    return signedInHeader(output,who);
+  }
+  return output;
 }
 export default {async fetch(request,env){try{return await handle(request,env);}catch{return page('ระบบยังไม่พร้อม','<p>กรุณาติดต่อผู้ดูแลระบบเพื่อตรวจสอบการตั้งค่า</p>',503);}}};
