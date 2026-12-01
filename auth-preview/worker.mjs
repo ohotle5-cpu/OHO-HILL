@@ -96,16 +96,15 @@ async function handle(request,env){
     return page('ไม่พบรายการ','',404);
   }
   if(!['GET','HEAD'].includes(request.method))return page('ไม่รองรับคำขอ','',405);
-  if(path==='/employee'||path==='/employee/'){
-    if(!u||u.status!=='active')return redirect('/account');
-    if(u.role!=='employee')return redirect('/');
-    return page('Dashboard พนักงาน',accountBody(who,u)+'<article><h2>พื้นที่พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>');
+  if(path==='/employee'||path==='/employee/')return redirect(u?.status==='active'?'/':'/account');
+  if((path==='/'||path==='/index.html')&&u?.role==='employee'&&u.status==='active'){
+    return page('หน้าแรกพนักงาน',accountBody(who,u)+'<article><h2>Dashboard พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>');
   }
   if(path==='/account'||path==='/account/'){
     let body=accountBody(who,u);
     if(!u)body+='<article><h2>ลงทะเบียนพนักงาน</h2><p>ส่งคำขอให้เจ้าของอนุมัติก่อนเข้าถึงข้อมูลบริษัท</p><form method="post" action="/account/register"><button>ส่งคำขอลงทะเบียน</button></form></article>';
     else if(u.status!=='active')body+='<p>ยังไม่สามารถเปิดข้อมูลบริษัทได้ กรุณาติดต่อเจ้าของระบบ</p>';
-    else if(u.role==='employee')body+='<article><h2>พื้นที่พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p><a class="action" href="/employee/">กลับไป Dashboard พนักงาน</a></p></article>';
+    else if(u.role==='employee')body+='<article><h2>พื้นที่พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p><a class="action" href="/">กลับไปหน้าหลัก</a></p></article>';
     else body+='<p><a class="action" href="/">เปิดแดชบอร์ดเดิม (ทดลอง)</a></p>';
     if(u?.role==='owner'&&u.status==='active'){
       const {results}=await env.DB.prepare("SELECT id,email,role,status FROM members WHERE role!='owner' ORDER BY created_at DESC LIMIT 500").all();
