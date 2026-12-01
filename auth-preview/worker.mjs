@@ -34,10 +34,11 @@ function accountBody(identity,u){
   const top='<article><p>บัญชี Google: '+esc(identity.email)+'</p><p>สถานะ: '+esc(u?.status==='active'?'อนุมัติแล้ว':u?.status==='pending'?'รออนุมัติ':u?.status==='revoked'?'ระงับสิทธิ์':'ยังไม่ลงทะเบียน')+'</p></article>';
   return top+'<p><a href="/cdn-cgi/access/logout">ออกจากระบบ</a></p>';
 }
-function signedInHeader(response,who) {
+function signedInHeader(response,who,user) {
   const email=esc(who.email);
-  const profile='<nav class="oho-session" aria-label="บัญชีที่เข้าสู่ระบบ"><a class="oho-session-profile" href="/account"><span>ล็อกอินแล้ว</span><strong>'+email+'</strong></a><a class="oho-session-logout" href="/cdn-cgi/access/logout">ออกจากระบบ</a></nav>';
-  const css='<style>.site-head .oho-session{display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;min-width:0}.oho-session-profile,.oho-session-logout{color:inherit;text-decoration:none}.oho-session-profile{display:grid;min-width:0;gap:.15rem}.oho-session-profile span{font-size:.7rem;color:#b5d4bf}.oho-session-profile strong{font-size:.81rem;max-width:32ch;overflow-wrap:anywhere}.oho-session-logout{font-size:.77rem;white-space:nowrap;border:1px solid var(--line,#668077);border-radius:.65rem;padding:.35rem .55rem}.oho-session a:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(max-width:580px){.site-head .bar{flex-wrap:wrap}.site-head .oho-session{width:100%;justify-content:flex-end;padding-block:.2rem}.oho-session-profile strong{font-size:.75rem}}</style>';
+  const gear=user?.role==='owner'&&user.status==='active'?'<a class="oho-session-gear" href="/account#staff-management" aria-label="ตั้งค่าและจัดการพนักงาน" title="ตั้งค่าและจัดการพนักงาน"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.7V9.6L4.2 7.9 5.9 5l2.3.8 1.6-.9z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></a>':'';
+  const profile='<nav class="oho-session" aria-label="บัญชีที่เข้าสู่ระบบ"><a class="oho-session-profile" href="/account"><span>ล็อกอินแล้ว</span><strong>'+email+'</strong></a><a class="oho-session-logout" href="/cdn-cgi/access/logout">ออกจากระบบ</a>'+gear+'</nav>';
+  const css='<style>.site-head .oho-session{display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;min-width:0}.oho-session-profile,.oho-session-logout{color:inherit;text-decoration:none}.oho-session-profile{display:grid;min-width:0;gap:.15rem}.oho-session-profile span{font-size:.7rem;color:#b5d4bf}.oho-session-profile strong{font-size:.81rem;max-width:32ch;overflow-wrap:anywhere}.oho-session-logout{font-size:.77rem;white-space:nowrap;border:1px solid var(--line,#668077);border-radius:.65rem;padding:.35rem .55rem}.oho-session-gear{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--line,#668077);border-radius:.75rem;color:inherit}.oho-session-gear:hover{background:#ffffff14}.oho-session a:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(max-width:580px){.site-head .bar{flex-wrap:wrap}.site-head .oho-session{width:100%;justify-content:flex-end;padding-block:.2rem}.oho-session-profile strong{font-size:.75rem}}</style>';
   return new HTMLRewriter()
     .on('head',{element(e){e.append(css,{html:true});}})
     .on('.site-head .bar',{element(e){e.append(profile,{html:true});}})
@@ -97,7 +98,7 @@ async function handle(request,env){
     else body+='<p><a class="action" href="/">เปิดแดชบอร์ดเดิม (ทดลอง)</a></p>';
     if(u?.role==='owner'&&u.status==='active'){
       const {results}=await env.DB.prepare("SELECT id,email,role,status FROM members WHERE role!='owner' ORDER BY created_at DESC LIMIT 500").all();
-      body+='<h2>จัดการพนักงาน</h2><p>แสดงไม่เกิน 500 บัญชีล่าสุด</p>';
+      body+='<h2 id="staff-management">จัดการพนักงาน</h2><p>แสดงไม่เกิน 500 บัญชีล่าสุด</p>';
       for(const m of results){
         body+='<article><strong>'+esc(m.email)+'</strong><p>'+esc(m.role)+' · '+esc(m.status)+'</p>';
         if(m.status==='pending')body+='<form method="post" action="/account/approve"><input type="hidden" name="id" value="'+esc(m.id)+'"><select name="role" aria-label="สิทธิ์"><option value="employee">พนักงาน</option><option value="accounting">บัญชี</option></select><button>อนุมัติ</button></form>';
@@ -113,7 +114,7 @@ async function handle(request,env){
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
   if(request.method==='GET'&&response.ok&&(path==='/'||path==='/index.html')&&/^text\/html\b/i.test(safe.get('Content-Type')||'')){
-    return signedInHeader(output,who);
+    return signedInHeader(output,who,u);
   }
   return output;
 }
