@@ -6,16 +6,98 @@ const $=id=>document.getElementById(id);
 const kinds={quote:['ใบเสนอราคา','QUOTATION','QT'],billing:['ใบวางบิล','BILLING NOTE','BL'],invoice:['ใบแจ้งหนี้','INVOICE','INV'],receipt:['ใบเสร็จรับเงิน','RECEIPT','RC'],tax:['ใบกำกับภาษี','TAX INVOICE','TX']};
 const kind=document.body.dataset.room, type=kinds[kind];if(!type)return;
 const catalog=['ทีมงานช่างภาพ','ช่างวิดีโอ','ผู้ช่วยช่างภาพ','ช่างเสียง','ทีมงานสวิตเชอร์','ตัดต่อวิดีโอ','Motion Graphic','Live Streaming','ค่าเดินทาง','Sony FX6','Sony FE 16-35mm f/2.8','Sony FE 28-135mm f/4','Sachtler Video 20 Tripod','Atomos Ninja V','Atomos Sumo SE 19-inch','Atomos Shogun Recorder','Hollyland Solidcom C1 Pro','Camera Assistant (12-hour shift)','EasyRig','SWIT 210Wh V-Mount Battery','Canare SDI Cable 25m','Canare SDI Cable 5m','Low Boy Monitor Stand','Articulating Arm'];
+const quoteCatalogGroups={
+  "Video Switchers & Capture": [
+    "Blackmagic ATEM Television Studio 4K8",
+    "Blackmagic ATEM Television Studio HD8 ISO",
+    "Blackmagic ATEM Constellation HD 1 M/E",
+    "Blackmagic ATEM Constellation HD 2 M/E",
+    "Blackmagic DeckLink 8K Pro"
+  ],
+  "Cameras": [
+    "Sony FX6 Cinema Camera",
+    "Sony FX6"
+  ],
+  "Lenses": [
+    "Sony FE 16-35mm f/2.8 Lens",
+    "Sony FE 28-135mm f/4 Servo Zoom Lens",
+    "Sony FE PZ 16-35mm F4 G",
+    "Sony FE 70-200mm F2.8 GM II",
+    "Sony FE 24mm F1.4 GM",
+    "Sony FE 50mm F1.2 GM"
+  ],
+  "Camera Support & Rigging": [
+    "Sachtler Video 20 Tripod",
+    "Tripod or Truss Clamp + Articulating Arm (E Cam)",
+    "EasyRig Camera Support System",
+    "Articulating Arm for Shogun",
+    "Articulating Arm",
+    "Low Boy Monitor Stand"
+  ],
+  "Monitors & Recorders": [
+    "Atomos Ninja V Monitor / Recorder",
+    "Atomos Sumo SE 19-inch Monitor",
+    "Atomos Shogun Monitor / Recorder (E Cam)",
+    "Blackmagic HyperDeck"
+  ],
+  "Wireless Video": [
+    "Teradek Bolt 6",
+    "DJI Transmission",
+    "SWIT CREW 1.2 km",
+    "SWIT FLOW 10K"
+  ],
+  "Audio & Sound Recording": [
+    "Yamaha DM3 Digital Mixer",
+    "Sound Devices MixPre-6",
+    "Sound Devices MixPre-10",
+    "Sennheiser EW G3 Wireless Microphone",
+    "Sennheiser ASA 1 Antenna Splitter"
+  ],
+  "Intercom & Communications": [
+    "Hollyland Solidcom C1 Pro Intercom",
+    "Hollyland Solidcom C1 Intercom"
+  ],
+  "Live Streaming & Networking": [
+    "LiveU Solo Pro 4K",
+    "Kiloview P3",
+    "Kiloview D350 Decoder",
+    "ZTE MU5002 5G Mobile Router",
+    "ZTE 5G CPE",
+    "vMix Live Production",
+    "Live Streaming"
+  ],
+  "Cables, Power & Accessories": [
+    "Canare 25m SDI Cable Drum",
+    "Canare Short SDI Cable (~5m)",
+    "SWIT 210Wh V-Mount Battery",
+    "V-Mount Battery Charger",
+    "Clapperboard",
+    "13A Extension Reel"
+  ],
+  "Crew & Production Services": [
+    "ทีมงานช่างภาพ",
+    "ช่างวิดีโอ",
+    "ผู้ช่วยช่างภาพ",
+    "Camera Assistant (12-hour shift per person)",
+    "ช่างเสียง",
+    "ทีมงานสวิตเชอร์",
+    "ตัดต่อวิดีโอ",
+    "Motion Graphic",
+    "ค่าเดินทาง"
+  ]
+};
+const quoteCatalog=[...new Set(Object.values(quoteCatalogGroups).flat())];
 const fmt=n=>(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const money=v=>Math.round(Math.max(0,Math.min(1e9,Number(v)||0))*100);
 const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
 const date=day.find(x=>x.type==='year').value+'-'+day.find(x=>x.type==='month').value+'-'+day.find(x=>x.type==='day').value;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const field=(id,label,value='',extra='')=>'<label>'+label+'<input id="'+id+'" value="'+esc(value)+'" '+extra+'></label>';
-root.innerHTML='<div class="qb-controls"><h2>สร้าง'+type[0]+'</h2><p>กรอกเองหรือเลือกรายการอุปกรณ์ • เลือกภาษีแล้วดูยอดทันที • ข้อมูลอยู่ในเครื่องหรือไฟล์ที่คุณบันทึกเอง ไม่ใช่ฐานข้อมูลกลาง</p><div class="qb-grid">'+field('qb-company','ชื่อบริษัท','OHO PRODUCTION CO. CO., LTD.')+field('qb-companytax','เลขประจำตัวผู้เสียภาษี','0215569015289','inputmode="numeric" maxlength="13"')+field('qb-address','ที่อยู่บริษัท','20/29 หมู่ที่ 3 ตำบลทับมา อำเภอเมืองระยอง จังหวัดระยอง 21000')+field('qb-phone','โทรศัพท์','092-4719772')+field('qb-number','เลขที่เอกสาร','','placeholder="'+type[2]+'-YYYYMMDD-001"')+field('qb-date','วันที่',date,'type="date"')+field('qb-client','นามลูกค้า')+field('qb-project','ชื่องาน / โปรเจกต์')+field('qb-eventdate','วันที่จัดงาน','','type="date"')+field('qb-venue','สถานที่จัดงาน')+field('qb-clientaddress','ที่อยู่ลูกค้า')+field('qb-clienttax','เลขประจำตัวผู้เสียภาษีลูกค้า','','inputmode="numeric" maxlength="13"')+field('qb-branch','สำนักงานใหญ่ / สาขา','สำนักงานใหญ่')+field('qb-ref','เลขเอกสารอ้างอิง')+field('qb-due','กำหนดชำระ / วันรับเงิน','','type="date"')+field('qb-bank','ข้อมูลบัญชีรับเงิน (กรอกเอง)')+'</div><div class="qb-grid"><label>โลโก้บริษัท (รูปภาพ)<input id="qb-logo" type="file" accept="image/png,image/jpeg,image/webp"></label><label>ตราประทับที่ได้รับอนุญาต (รูปภาพ)<input id="qb-stamp" type="file" accept="image/png,image/jpeg,image/webp"></label></div><datalist id="qb-catalog">'+catalog.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id="qb-items"></div><div class="qb-actions"><button type="button" id="qb-add">+ เพิ่มรายการ</button><button type="button" id="qb-sample">ตัวอย่างรายการอุปกรณ์</button></div><div class="qb-grid">'+field('qb-discount','ส่วนลด (บาท)','0','type="number" min="0" step=".01"')+'<label>ภาษีมูลค่าเพิ่ม VAT (บวก)<select id="qb-vat"><option value="0">ไม่คิด VAT</option><option value="7">7% (เมื่อจด VAT แล้ว)</option></select></label><label>ภาษีหัก ณ ที่จ่าย (หักจากยอดก่อน VAT)<select id="qb-wht"><option value="0">ไม่หัก</option><option value="3">3% ทุกบรรทัด (กรณีใช้ได้)</option><option value="5">5% ทุกบรรทัด (กรณีใช้ได้)</option><option value="7">7% (เฉพาะเมื่อยืนยันว่าใช้ได้)</option><option value="line">แยกตามรายการ</option></select></label>'+field('qb-note','หมายเหตุ / เงื่อนไข')+'</div><label class="qb-check"><input type="checkbox" id="qb-registered">ยืนยันว่าบริษัทจด VAT และมีสิทธิออกใบกำกับภาษี</label><label class="qb-check"><input type="checkbox" id="qb-paid">ยืนยันได้รับเงินจริงแล้ว (สำหรับใบเสร็จ)</label><label class="qb-check"><input type="checkbox" id="qb-authorized">ยืนยันสิทธิใช้ตราประทับและอนุมัติเอกสาร</label><div id="qb-live-total" class="qb-live-total" aria-live="polite"></div><p class="qb-tax-note">VAT 7% และหัก ณ ที่จ่ายเป็นคนละภาษี เลือกอัตราหักตามประเภทงานจริง ไม่ใช้ 7% เป็นค่าเริ่มต้น</p><label class="qb-check" id="qb-wht7-label" hidden><input type="checkbox" id="qb-wht7-confirm">ยืนยันว่าตรวจสอบอัตราหัก 7% สำหรับรายการนี้แล้ว</label><div class="qb-actions"><button id="qb-print" type="button">พิมพ์ / บันทึก PDF</button><button id="qb-json" type="button">บันทึกข้อมูลเอกสาร JSON</button><label>เปิดข้อมูล JSON<input id="qb-load" type="file" accept="application/json"></label><a class="qb-drive" href="https://drive.google.com/" target="_blank" rel="noopener">เปิด Google Drive เพื่ออัปโหลด PDF</a></div><p id="qb-status" role="status"></p></div><article id="qb-paper" class="qb-paper"></article>';
+root.innerHTML='<div class="qb-controls"><h2>สร้าง'+type[0]+'</h2><p>กรอกเองหรือเลือกรายการอุปกรณ์ • เลือกภาษีแล้วดูยอดทันที • ข้อมูลอยู่ในเครื่องหรือไฟล์ที่คุณบันทึกเอง ไม่ใช่ฐานข้อมูลกลาง</p><div class="qb-grid">'+field('qb-company','ชื่อบริษัท','OHO PRODUCTION CO. CO., LTD.')+field('qb-companytax','เลขประจำตัวผู้เสียภาษี','0215569015289','inputmode="numeric" maxlength="13"')+field('qb-address','ที่อยู่บริษัท','20/29 หมู่ที่ 3 ตำบลทับมา อำเภอเมืองระยอง จังหวัดระยอง 21000')+field('qb-phone','โทรศัพท์','092-4719772')+field('qb-number','เลขที่เอกสาร','','placeholder="'+type[2]+'-YYYYMMDD-001"')+field('qb-date','วันที่',date,'type="date"')+field('qb-client','นามลูกค้า')+field('qb-project','ชื่องาน / โปรเจกต์')+field('qb-eventdate','วันที่จัดงาน','','type="date"')+field('qb-venue','สถานที่จัดงาน')+field('qb-clientaddress','ที่อยู่ลูกค้า')+field('qb-clienttax','เลขประจำตัวผู้เสียภาษีลูกค้า','','inputmode="numeric" maxlength="13"')+field('qb-branch','สำนักงานใหญ่ / สาขา','สำนักงานใหญ่')+field('qb-ref','เลขเอกสารอ้างอิง')+field('qb-due','กำหนดชำระ / วันรับเงิน','','type="date"')+field('qb-bank','ข้อมูลบัญชีรับเงิน (กรอกเอง)')+'</div><div class="qb-grid"><label>โลโก้บริษัท (รูปภาพ)<input id="qb-logo" type="file" accept="image/png,image/jpeg,image/webp"></label><label>ตราประทับที่ได้รับอนุญาต (รูปภาพ)<input id="qb-stamp" type="file" accept="image/png,image/jpeg,image/webp"></label></div><datalist id="qb-catalog">'+(kind==='quote'?quoteCatalog:catalog).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id="qb-items"></div><div class="qb-actions"><button type="button" id="qb-add">+ เพิ่มรายการ</button><button type="button" id="qb-sample">ตัวอย่างรายการอุปกรณ์</button></div><div class="qb-grid">'+field('qb-discount','ส่วนลด (บาท)','0','type="number" min="0" step=".01"')+'<label>ภาษีมูลค่าเพิ่ม VAT (บวก)<select id="qb-vat"><option value="0">ไม่คิด VAT</option><option value="7">7% (เมื่อจด VAT แล้ว)</option></select></label><label>ภาษีหัก ณ ที่จ่าย (หักจากยอดก่อน VAT)<select id="qb-wht"><option value="0">ไม่หัก</option><option value="3">3% ทุกบรรทัด (กรณีใช้ได้)</option><option value="5">5% ทุกบรรทัด (กรณีใช้ได้)</option><option value="7">7% (เฉพาะเมื่อยืนยันว่าใช้ได้)</option><option value="line">แยกตามรายการ</option></select></label>'+field('qb-note','หมายเหตุ / เงื่อนไข')+'</div><label class="qb-check"><input type="checkbox" id="qb-registered">ยืนยันว่าบริษัทจด VAT และมีสิทธิออกใบกำกับภาษี</label><label class="qb-check"><input type="checkbox" id="qb-paid">ยืนยันได้รับเงินจริงแล้ว (สำหรับใบเสร็จ)</label><label class="qb-check"><input type="checkbox" id="qb-authorized">ยืนยันสิทธิใช้ตราประทับและอนุมัติเอกสาร</label><div id="qb-live-total" class="qb-live-total" aria-live="polite"></div><p class="qb-tax-note">VAT 7% และหัก ณ ที่จ่ายเป็นคนละภาษี เลือกอัตราหักตามประเภทงานจริง ไม่ใช้ 7% เป็นค่าเริ่มต้น</p><label class="qb-check" id="qb-wht7-label" hidden><input type="checkbox" id="qb-wht7-confirm">ยืนยันว่าตรวจสอบอัตราหัก 7% สำหรับรายการนี้แล้ว</label><div class="qb-actions"><button id="qb-print" type="button">พิมพ์ / บันทึก PDF</button><button id="qb-json" type="button">บันทึกข้อมูลเอกสาร JSON</button><label>เปิดข้อมูล JSON<input id="qb-load" type="file" accept="application/json"></label><a class="qb-drive" href="https://drive.google.com/" target="_blank" rel="noopener">เปิด Google Drive เพื่ออัปโหลด PDF</a></div><p id="qb-status" role="status"></p></div><article id="qb-paper" class="qb-paper"></article>';
+if(kind==='quote'){const style=document.createElement('style');style.textContent='.qb-catalog-cell{min-width:0;display:grid;gap:6px}.qb-catalog-cell select{max-width:100%}@media(max-width:680px){.qb-row>.qb-catalog-cell{grid-column:1/-1}}';document.head.append(style);}
 const items=$('qb-items'), paper=$('qb-paper'), ids=['company','companytax','address','phone','number','date','client','project','eventdate','venue','clientaddress','clienttax','branch','ref','due','bank','discount','vat','wht','note'];
 let logo='/hill-assets/oho-production-logo.svg',stamp='';
-function row(item={}){const el=document.createElement('div');el.className='qb-row';el.innerHTML='<label>รายการ<input class="desc" list="qb-catalog" value="'+esc(item.desc||'')+'" maxlength="180"></label><label>จำนวน<input class="qty" type="number" min="0" max="10000" step=".01" value="'+esc(item.qty??1)+'"></label><label>ราคา / หน่วย<input class="price" type="number" min="0" max="1000000000" step=".01" value="'+esc(item.price??0)+'"></label><label>หัก ณ ที่จ่าย<select class="rate"><option value="0">0%</option><option value="3">3%</option><option value="5">5%</option><option value="7">7% (กรณีเฉพาะ)</option></select></label><label class="qb-check"><input class="free" type="checkbox" '+(item.free?'checked':'')+'>แถม</label><button class="remove" type="button" aria-label="ลบรายการ">×</button>';el.querySelector('.rate').value=String(item.rate||0);items.append(el);el.querySelector('.remove').onclick=()=>{el.remove();render()};}
+function row(item={}){const el=document.createElement('div');el.className='qb-row';el.innerHTML='<label>รายการ<input class="desc" list="qb-catalog" value="'+esc(item.desc||'')+'" maxlength="180"></label><label>จำนวน<input class="qty" type="number" min="0" max="10000" step=".01" value="'+esc(item.qty??1)+'"></label><label>ราคา / หน่วย<input class="price" type="number" min="0" max="1000000000" step=".01" value="'+esc(item.price??0)+'"></label><label>หัก ณ ที่จ่าย<select class="rate"><option value="0">0%</option><option value="3">3%</option><option value="5">5%</option><option value="7">7% (กรณีเฉพาะ)</option></select></label><label class="qb-check"><input class="free" type="checkbox" '+(item.free?'checked':'')+'>แถม</label><button class="remove" type="button" aria-label="ลบรายการ">×</button>';if(kind==='quote'){const desc=el.querySelector('.desc'), original=desc.closest('label'), cell=document.createElement('div');cell.className='qb-catalog-cell';original.replaceWith(cell);const pickerLabel=document.createElement('label');pickerLabel.textContent='เลือกจากหมวดหมู่ / Item catalog';const picker=document.createElement('select');picker.className='qb-category-picker';const blank=document.createElement('option');blank.value='';blank.textContent='เลือกชื่อรายการ / Select item';picker.append(blank);for(const [category,names] of Object.entries(quoteCatalogGroups)){const group=document.createElement('optgroup');group.label=category;for(const name of names){const option=document.createElement('option');option.value=name;option.textContent=name;group.append(option);}picker.append(group);}pickerLabel.append(picker);cell.append(pickerLabel,original);desc.placeholder='ค้นหาชื่อ หรือพิมพ์รายการเอง';picker.value=quoteCatalog.includes(desc.value)?desc.value:'';picker.addEventListener('change',()=>{if(picker.value){desc.value=picker.value;render();}});desc.addEventListener('input',()=>{picker.value=quoteCatalog.includes(desc.value)?desc.value:'';});}el.querySelector('.rate').value=String(item.rate||0);items.append(el);el.querySelector('.remove').onclick=()=>{el.remove();render()};}
 function data(){return [...items.children].map(r=>({desc:r.querySelector('.desc').value,qty:Math.max(0,Math.min(10000,Number(r.querySelector('.qty').value)||0)),price:money(r.querySelector('.price').value)/100,rate:Number(r.querySelector('.rate').value),free:r.querySelector('.free').checked}));}
 function calculate(rows,discount,vat,wht){const lines=rows.map(r=>({...r,amount:r.free?0:Math.round(r.qty*money(r.price))}));const subtotal=lines.reduce((s,r)=>s+r.amount,0);const d=Math.min(subtotal,money(discount)),base=subtotal-d;let rem=d;const paid=lines.filter(r=>r.amount>0);let withheld=0;paid.forEach((r,i)=>{const a=i===paid.length-1?rem:Math.min(rem,Math.round(d*r.amount/subtotal));rem-=a;withheld+=Math.round((r.amount-a)*(wht==='line'?r.rate:Number(wht))/100)});const tax=Math.round(base*Number(vat)/100);return {lines,subtotal,d,base,tax,total:base+tax,withheld,net:base+tax-withheld};}
 const val=x=>$('qb-'+x).value;
