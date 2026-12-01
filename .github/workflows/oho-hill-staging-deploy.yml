@@ -1,0 +1,44 @@
+name: Deploy OHO HILL staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oho-hill-auth-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: oho-hill-staging
+    defaults:
+      run:
+        working-directory: auth-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check staging target and source
+        run: |
+          node -e 'const c=JSON.parse(require("node:fs").readFileSync("wrangler.jsonc","utf8")); const d=c.d1_databases; if(c.name!=="oho-hill-auth-staging" || c.preview_urls!==false || c.assets?.run_worker_first!==true || c.routes?.length || c.env || c.route || d?.length!==1 || d[0].binding!=="DB" || d[0].database_name!=="oho-hill-auth-staging" || d[0].database_id!=="c675964f-9621-4fd4-857d-682b6a54c9ad")throw Error("Refusing non-staging Worker or database");'
+          npm run check
+      - name: Install and check the Worker bundle
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npx --yes wrangler@4 deploy --config wrangler.jsonc --dry-run
+      - name: Deploy the existing staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing staging deployment token"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing Cloudflare account ID"; exit 1; }
+          npx --yes wrangler@4 deploy --config wrangler.jsonc
