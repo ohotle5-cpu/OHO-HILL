@@ -164,5 +164,84 @@ try{
     }
   }
 }catch{msg('ไม่สามารถเปิดข้อมูลต่อเนื่องได้ กรุณานำเข้า JSON');}
+
+if(kind==='quote'){
+ const quoteHistoryEndpoint='/api/business/document';
+ const stages={draft:'ฉบับร่าง / Draft',sent:'ส่งใบเสนอราคาแล้ว / Sent',accepted:'ลูกค้าอนุมัติ / Accepted',awaiting_invoice:'รอออกใบแจ้งหนี้ / Awaiting invoice',invoiced:'ออกใบแจ้งหนี้แล้ว / Invoiced',awaiting_payment:'รอชำระเงิน / Awaiting payment',paid:'ชำระแล้ว (ยืนยันเอง) / Paid',declined:'ลูกค้าไม่อนุมัติ / Declined',cancelled:'ยกเลิก / Cancelled'};
+ let activeId=null,activeVersion=0,busy=false,records=[],nextCursor='';
+ const panel=document.createElement('section');
+ panel.className='qb-history';
+ panel.innerHTML='<h2>ประวัติใบเสนอราคา / Quotation History</h2><p>บันทึกข้อมูลบนระบบบัญชีที่เข้าสู่ระบบแล้ว (เฉพาะเจ้าของในรุ่นทดสอบ) • สถานะเป็นข้อมูลติดตามที่ผู้ใช้ยืนยันเอง ไม่ใช่การลงบัญชีหรือออกเอกสารภาษีอัตโนมัติ • ไม่รวมรูปโลโก้และตราประทับที่อัปโหลด</p><div class="qb-actions"><label>สถานะงาน<select id="qb-track">'+Object.entries(stages).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><button type="button" id="qb-cloud-save">บันทึกใบเสนอราคา</button><button type="button" id="qb-history-refresh">โหลดประวัติ</button><button type="button" id="qb-history-new">สร้างใบใหม่</button></div><p id="qb-history-message" role="status" aria-live="polite"></p><label>ค้นหาในรายการที่โหลดแล้ว<input id="qb-history-search" placeholder="เลขที่ / ลูกค้า / ชื่องาน"></label><div id="qb-history-list"></div><button type="button" id="qb-history-more" hidden>โหลดเพิ่มเติม</button>';
+ $('qb-status').before(panel);
+ const hmsg=x=>$('qb-history-message').textContent=x;
+ async function api(url,options={}){
+  const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
+  if(!r.ok||!/^application\/json\b/i.test(r.headers.get('content-type')||'')){
+   throw Error(r.status===409?'เลขที่ซ้ำหรือข้อมูลถูกแก้จากเครื่องอื่น กรุณาโหลดประวัติแล้วเปิดฉบับล่าสุด':r.status===401||r.status===403?'บัญชีนี้ยังไม่มีสิทธิ์บันทึกเข้าฐานข้อมูล':'ระบบบันทึกกลางยังไม่พร้อม กรุณาเก็บ PDF หรือ JSON สำรอง');
+  }
+  return r.json();
+ }
+ function drawHistory(){
+  const q=$('qb-history-search').value.trim().toLowerCase(),list=$('qb-history-list');
+  list.replaceChildren();
+  const filtered=records.filter(r=>[r.payload.fields?.number,r.payload.fields?.client,r.payload.fields?.project].join(' ').toLowerCase().includes(q));
+  for(const r of filtered){
+   const p=r.payload,f=p.fields||{},entry=document.createElement('div');
+   entry.style.cssText='border:1px solid #d6d9d3;padding:10px;margin:8px 0;border-radius:8px';
+   const title=document.createElement('strong');title.textContent=[f.number,f.client,f.project].filter(Boolean).join(' · ');
+   const detail=document.createElement('p');detail.textContent=[f.date,stages[p.tracking]||stages.draft,'ยอดรวม '+fmt(Number(p.total)||0)+' บาท'].filter(Boolean).join(' | ');
+   const open=document.createElement('button');open.type='button';open.textContent='เปิด / แก้ไข';open.onclick=()=>openRecord(r.id);
+   const wrap=document.createElement('div');wrap.className='qb-actions';wrap.append(open);entry.append(title,detail,wrap);list.append(entry);
+  }
+  if(!filtered.length)list.textContent='ไม่พบใบเสนอราคาในรายการที่โหลด';
+  $('qb-history-more').hidden=!nextCursor;
+ }
+ async function loadHistory(more=false){
+  try{
+   const result=await api(quoteHistoryEndpoint+(more&&nextCursor?'?after='+encodeURIComponent(nextCursor):''));
+   if(!Array.isArray(result.records))throw Error('รูปแบบข้อมูลไม่ถูกต้อง');
+   const found=result.records.filter(r=>r.payload?.kind==='quote'&&r.payload.status==='draft');
+   records=(more?records.concat(found):found).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)));
+   nextCursor=result.next||'';drawHistory();hmsg('โหลดประวัติแล้ว '+records.length+' ใบ');
+  }catch(e){hmsg(e.message);}
+ }
+ async function openRecord(id){
+  if(!confirm('เปิดเอกสารที่บันทึกแล้ว? ข้อมูลบนฟอร์มที่ยังไม่ได้บันทึกจะถูกแทนที่'))return;
+  try{
+   const r=await api(quoteHistoryEndpoint+'/'+encodeURIComponent(id)),p=r.payload;
+   if(p?.kind!=='quote'||!Array.isArray(p.rows)||p.rows.length>200)throw Error('ข้อมูลเอกสารไม่ถูกต้อง');
+   ids.forEach(k=>{if(Object.hasOwn(p.fields||{},k))$('qb-'+k).value=String(p.fields[k]);});
+   items.replaceChildren();p.rows.forEach(row);activeId=r.id;activeVersion=r.version;
+   $('qb-track').value=Object.hasOwn(stages,p.tracking)?p.tracking:'draft';
+   for(const k of ['registered','paid','authorized','wht7-confirm'])$('qb-'+k).checked=false;
+   logo='/hill-assets/oho-production-logo.svg';stamp='';render();hmsg('เปิดฉบับที่บันทึกแล้ว กรุณาตรวจสอบข้อมูลและการยืนยันภาษีใหม่');panel.scrollIntoView({block:'nearest'});
+  }catch(e){hmsg(e.message);}
+ }
+ $('qb-cloud-save').onclick=async()=>{
+  if(busy)return;
+  const fields=Object.fromEntries(ids.map(k=>[k,val(k)])),rows=data(),tracking=$('qb-track').value;
+  if(!fields.number.trim()||!fields.client.trim()||!rows.length||rows.length>200||rows.some(r=>!r.desc.trim()||r.qty<=0)){hmsg('กรอกเลขที่เอกสาร ลูกค้า และรายการให้ครบ');return;}
+  if(!Object.hasOwn(stages,tracking))return;
+  if(tracking==='paid'&&!confirm('ยืนยันว่าได้รับเงินแล้วจริงหรือไม่? สถานะนี้เป็นการติดตามงานเท่านั้น'))return;
+  busy=true;$('qb-cloud-save').disabled=true;
+  try{
+   const bytes=new TextEncoder().encode(fields.number.normalize('NFKC').trim().toLowerCase());
+   const digest=await crypto.subtle.digest('SHA-256',bytes);
+   const id='quote-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+   if(activeId&&activeId!==id)throw Error('เลขที่เอกสารเปลี่ยน กรุณากดสร้างใบใหม่เพื่อไม่ให้ทับฉบับเดิม');
+   const total=calculate(rows,fields.discount,fields.vat,fields.wht).total;
+   const result=await api(quoteHistoryEndpoint+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:activeId===id?activeVersion:0,payload:{kind:'quote',status:'draft',tracking,fields,rows,total}})});
+   if(result.id!==id||!Number.isInteger(result.version))throw Error('ไม่สามารถยืนยันการบันทึกได้');
+   activeId=id;activeVersion=result.version;await loadHistory();hmsg('บันทึกใบเสนอราคาลงฐานข้อมูลแล้ว');
+  }catch(e){hmsg(e.message);}finally{busy=false;$('qb-cloud-save').disabled=false;}
+ };
+ $('qb-history-refresh').onclick=()=>loadHistory();
+ $('qb-history-more').onclick=()=>loadHistory(true);
+ $('qb-history-search').oninput=drawHistory;
+ $('qb-history-new').onclick=()=>{if(confirm('สร้างใบใหม่? ข้อมูลที่ยังไม่ได้บันทึกจะหายไป'))location.reload();};
+ // No automatic write: private data goes to the authenticated endpoint only on Save.
+ loadHistory();
+}
+
 render();
 })();
