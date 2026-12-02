@@ -1,5 +1,7 @@
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 import { business } from './business.mjs';
+import { dock } from './oho-dock.mjs';
+import { publicProduction } from './production-assets.mjs';
 
 const headers = {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +41,7 @@ function accountBody(identity,u){
   const top=''+ohoBrand('account')+'<article><p>บัญชี Google: '+esc(identity.email)+'</p><p>สถานะ: '+esc(u?.status==='active'?'อนุมัติแล้ว':u?.status==='pending'?'รออนุมัติ':u?.status==='revoked'?'ระงับสิทธิ์':'ยังไม่ลงทะเบียน')+'</p></article>';
   return top+'<p><a href="/cdn-cgi/access/logout">ออกจากระบบ</a></p>';
 }
-function signedInHeader(response,who,user,homepage) {
+function signedInHeader(response,who,user,homepage,path) {
   const email=esc(who.email);
   const gear=user?.role==='owner'&&user.status==='active'?'<a class="oho-session-gear" href="/account#staff-management" aria-label="ตั้งค่าและจัดการพนักงาน" title="ตั้งค่าและจัดการพนักงาน"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.7V9.6L4.2 7.9 5.9 5l2.3.8 1.6-.9z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></a>':'';
   const profile='<nav class="oho-session" aria-label="บัญชีที่เข้าสู่ระบบ"><a class="oho-session-profile" href="/account"><span>ล็อกอินแล้ว</span><strong>'+email+'</strong></a><a class="oho-session-logout" href="/cdn-cgi/access/logout">ออกจากระบบ</a>'+gear+'</nav>';
@@ -48,7 +50,8 @@ function signedInHeader(response,who,user,homepage) {
   const transform=new HTMLRewriter()
     .on('header.site-head a.brand',{element(e){e.setAttribute('aria-label','OHO Production หน้าแรก');e.setInnerContent(ohoBrand('header'),{html:true});}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
-    .on('head',{element(e){e.append(baseBranding,{html:true});}});
+    .on('head',{element(e){e.append(baseBranding,{html:true});}})
+    .on('body',{element(e){e.append(dock(user,path),{html:true});}});
   if(!homepage)return transform.transform(response);
   return transform
     .on('.entry-hero h1',{element(e){e.setInnerContent(ohoBrand('hero'),{html:true});}})
@@ -58,6 +61,8 @@ function signedInHeader(response,who,user,homepage) {
 }
 async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
+  const production=publicProduction(request,path);
+  if(production)return production;
   const who=await identity(request,env);
   if(!who)return page('ต้องเข้าสู่ระบบ','<p>กรุณาเข้าผ่านหน้า Google Sign-in ของ Cloudflare Access ที่กำหนดไว้สำหรับ OHO-HILL</p>',401);
   const u=await currentUser(env,who);
@@ -110,7 +115,7 @@ async function handle(request,env){
   if(!['GET','HEAD'].includes(request.method))return page('ไม่รองรับคำขอ','',405);
   if(path==='/employee'||path==='/employee/')return redirect(u?.status==='active'?'/':'/account');
   if((path==='/'||path==='/index.html')&&u?.role==='employee'&&u.status==='active'){
-    return page('หน้าแรกพนักงาน',accountBody(who,u)+'<article><h2>Dashboard พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>');
+    return page('หน้าแรกพนักงาน',accountBody(who,u)+'<article><h2>Dashboard พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>'+dock(u,path));
   }
   if(path==='/account'||path==='/account/'){
     let body=accountBody(who,u);
@@ -130,7 +135,7 @@ async function handle(request,env){
         body+='</article>';
       }
     }
-    return page('บัญชีของฉัน',body);
+    return page('บัญชีของฉัน',body+dock(u,path));
   }
   if(!u||u.status!=='active'||!['owner','accounting'].includes(u.role))return redirect('/account');
   // Existing UI is still local-only; the authenticated API is available separately.
@@ -138,7 +143,7 @@ async function handle(request,env){
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
   if(request.method==='GET'&&response.ok&&/^text\/html\b/i.test(safe.get('Content-Type')||'')){
-    return signedInHeader(output,who,u,path==='/'||path==='/index.html');
+    return signedInHeader(output,who,u,path==='/'||path==='/index.html',path);
   }
   return output;
 }
