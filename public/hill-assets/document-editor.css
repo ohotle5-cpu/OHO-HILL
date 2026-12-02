@@ -98,3 +98,10 @@
   body[data-room="quote"] #qb-paper .qb-summary { grid-template-columns:minmax(0, 2.2fr) minmax(0, 1fr); font-size:9pt; }
   body[data-room="quote"] #qb-paper .qb-footer { grid-template-columns:minmax(0, 1.6fr) minmax(0, 1.8fr) minmax(0, 1fr); font-size:9pt; }
 }
+
+/* Fixed-height ruled quotation grid; item rows can still grow for multiline text. */
+body[data-room="quote"] #qb-paper .qb-blank-row td { height:5.2mm; }
+@media print {
+  body[data-room="quote"] #qb-paper tbody td { height:5.2mm; }
+  body[data-room="quote"] #qb-paper .qb-blank-row td { height:5.2mm; }
+}
