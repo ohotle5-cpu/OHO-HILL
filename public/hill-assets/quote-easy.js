@@ -51,7 +51,7 @@
  const label=id=>$(id)?.closest('label');
  const move=(target,ids)=>{for(const id of ids){const e=label(id);if(e)target.append(e);}};
  const button=(text,fn)=>{const b=node('button','',text);b.type='button';b.addEventListener('click',fn);return b;};
- const toolbar=node('div','qe-toolbar'),back=node('a','','← แบบเดิม');back.href='/quote/';
+ const toolbar=node('div','qe-toolbar'),back=node('a','','← แบบเดิม');back.href='/quote/';back.dataset.quoteMode='standard';const savedId=new URLSearchParams(location.search).get('record');if(savedId&&/^[a-zA-Z0-9_-]{1,100}$/.test(savedId))back.href='/quote/?record='+encodeURIComponent(savedId);
  const save=$('qb-cloud-save'),print=$('qb-print'),json=$('qb-json'),status=$('qb-status');
  save.textContent='บันทึกใบเสนอราคา';toolbar.append(back,save);
  const previewButton=button('ดูตัวอย่างก่อนพิมพ์',()=>{const on=document.body.classList.toggle('qe-preview');previewButton.textContent=on?'กลับไปแก้ไข':'ดูตัวอย่างก่อนพิมพ์';if(on)preview.scrollIntoView({block:'start'});});
