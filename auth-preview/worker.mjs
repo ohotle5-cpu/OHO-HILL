@@ -1,4 +1,5 @@
 import { publicProduction } from './public-production.mjs';
+import { CREW_PUBLIC, CREW_ADMIN, crewPublic, crewAdmin } from './crew-availability.mjs';
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 import { business } from './business.mjs';
 
@@ -67,12 +68,14 @@ async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
   const hillHome=path==='/hill/'||path==='/hill/index.html';
   // Only exact public portfolio routes are exempt. All other paths keep existing authentication.
+  if(path===CREW_PUBLIC&&url.searchParams.has('invite'))return crewPublic(request,env,url);
   const publicPage=publicProduction(request,path);
   if(publicPage)return publicPage;
   if(path==='/hill'&&['GET','HEAD'].includes(request.method))return redirect('/hill/');
   const who=await identity(request,env);
   if(!who)return page('ต้องเข้าสู่ระบบ','<p>กรุณาเข้าผ่านหน้า Google Sign-in ของ Cloudflare Access ที่กำหนดไว้สำหรับ OHO-HILL</p>',401);
   const u=await currentUser(env,who);
+  if(path===CREW_ADMIN)return crewAdmin(request,env,url,u);
   if(path==='/api/health'){
     if(request.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
     if(u?.role!=='owner'||u.status!=='active')return page('ไม่มีสิทธิ์','',403);
@@ -133,7 +136,7 @@ async function handle(request,env){
     if(u?.role==='owner'&&u.status==='active'){
       const {results}=await env.DB.prepare("SELECT id,email,role,status FROM members WHERE role!='owner' ORDER BY created_at DESC LIMIT 500").all();
       const counts=await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM members WHERE role!='owner'").first();
-      body+='<h2 id="staff-management">จัดการพนักงาน</h2><div class="account-summary"><div><strong>'+Number(counts?.total||0)+'</strong><span>บัญชีพนักงานทั้งหมด</span></div><div><strong>'+Number(counts?.pending||0)+'</strong><span>รออนุมัติ</span></div><div><strong>'+Number(counts?.active||0)+'</strong><span>อนุมัติแล้ว</span></div></div><p>นับจากบัญชีที่ลงทะเบียน ไม่ใช่จำนวนคนที่กำลังออนไลน์ · แสดงรายชื่อไม่เกิน 500 บัญชีล่าสุด</p>';
+      body+='<p><a class="action" href="/crew-admin/">จัดการคิวฟรีแลนซ์</a></p><h2 id="staff-management">จัดการพนักงาน</h2><div class="account-summary"><div><strong>'+Number(counts?.total||0)+'</strong><span>บัญชีพนักงานทั้งหมด</span></div><div><strong>'+Number(counts?.pending||0)+'</strong><span>รออนุมัติ</span></div><div><strong>'+Number(counts?.active||0)+'</strong><span>อนุมัติแล้ว</span></div></div><p>นับจากบัญชีที่ลงทะเบียน ไม่ใช่จำนวนคนที่กำลังออนไลน์ · แสดงรายชื่อไม่เกิน 500 บัญชีล่าสุด</p>';
       for(const m of results){
         body+='<article><strong>'+esc(m.email)+'</strong><p>'+esc(m.role)+' · '+esc(m.status)+'</p>';
         if(m.status==='pending')body+='<form method="post" action="/account/approve"><input type="hidden" name="id" value="'+esc(m.id)+'"><select name="role" aria-label="สิทธิ์"><option value="employee">พนักงาน</option><option value="accounting">บัญชี</option></select><button>อนุมัติ</button></form>';
