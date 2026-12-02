@@ -6,6 +6,25 @@ export async function business(request,env,user){
  if(user?.role!=='owner'||user.status!=='active')return json({error:'forbidden'},403);
  const url=new URL(request.url), path=url.pathname;
  if(request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return json({error:'origin'},403);
+ // AI is owner-only through the existing role and origin checks. No database writes.
+ if(path==='/api/business/quote-ai'){
+   if(request.method!=='POST')return json({error:'method'},405);
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||''))return json({error:'content type'},415);
+   if(!env.AI)return json({error:'ai unavailable'},503);
+   const reader=request.body?.getReader();if(!reader)return json({error:'empty'},400);
+   const decoder=new TextDecoder();let raw='',size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>12000){await reader.cancel();return json({error:'too large'},413);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();
+   let prompt;try{prompt=JSON.parse(raw).prompt;}catch{return json({error:'invalid JSON'},400);}
+   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>2000)return json({error:'invalid prompt'},400);
+   try{
+     const result=await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast',{messages:[{role:'system',content:'You draft Thai production quotation line items. Output only JSON object with project (string), items (array of objects desc string and qty number), note (string). Do not invent prices, rates, taxes, client identities or confirmed facts. List suggested items and explicitly flag assumptions in note. Include quantities only as specified or use 1 and flag for review. Maximum 20 lines. Never include payment information.'},{role:'user',content:prompt}],temperature:0.2,max_tokens:1800});
+     const output=result.response;const obj=typeof output==='string'?JSON.parse(output.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')):output;
+     if(!obj||!Array.isArray(obj.items))return json({error:'invalid AI response'},502);
+     const clean=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+     const items=obj.items.slice(0,20).map(x=>({desc:clean(x?.desc,180),qty:Number(x?.qty)})).filter(x=>x.desc&&Number.isFinite(x.qty)&&x.qty>0&&x.qty<=10000);
+     if(!items.length)return json({error:'invalid AI response'},502);
+     return json({project:clean(obj.project,180),items,note:clean(obj.note,500)});
+   }catch{return json({error:'AI failed'},502);}
+ }
  // Use stable owner ID, not any caller-provided workspace selector.
  const workspace='owner:'+user.id;
  await env.DB.batch([
