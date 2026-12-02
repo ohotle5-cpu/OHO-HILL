@@ -51,6 +51,9 @@ function signedInHeader(response,who,user,homepage,env) {
     .on('a[href="/"]',{element(e){e.setAttribute('href','/hill/');}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
     .on('head',{element(e){e.append(baseBranding,{html:true});}});
+  if(canShareSalesDocuments(env,user,who.email)){
+    transform.on('body',{element(e){e.setAttribute('data-oho-shared-sales','true');}});
+  }
   // The archive is private; the icon is inserted only after authentication.
   if((user?.status==='active'&&user.role==='owner')||canShareSalesDocuments(env,user,who.email)){
     transform.on('head',{element(e){e.append('<style>.oho-archive-link{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:44px;padding:0 10px;border:1px solid var(--line,#9ba9a3);border-radius:10px;text-decoration:none;color:inherit;font-size:13px;white-space:nowrap}.oho-archive-link svg{width:21px;height:21px;flex:none}@media(max-width:460px){.oho-archive-link span{display:none}}@media print{.oho-archive-link{display:none!important}}</style>',{html:true});}})
