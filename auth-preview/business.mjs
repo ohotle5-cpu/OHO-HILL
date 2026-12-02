@@ -34,6 +34,22 @@ export async function business(request,env,user){
  if(!body||!Number.isSafeInteger(body.version)||body.version<0||!body.payload||typeof body.payload!=='object'||Array.isArray(body.payload))return json({error:'invalid record'},400);
  // Document payloads are drafts, not issued tax documents; numbering is not enabled.
  if(kind==='document'&&body.payload.status!=='draft')return json({error:'draft only'},400);
+ // Withholding records are review drafts; do not treat them as tax filings or issued certificates.
+ if(kind==='document'&&(id.startsWith('wht-')||body.payload.kind==='withholding')){
+  const p=body.payload,f=p.fields,a=p.amounts;
+  const str=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+  const optional=(v,max)=>typeof v==='string'&&v.length<=max;
+  const isDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  if(p.kind!=='withholding'||!f||!a||!str(f.reference,100)||!str(f.payer,200)||!str(f.payee,200)||!str(f.project,200)||!str(f.description,200)||!str(f.payerAddress,500)||!str(f.payeeAddress,500)||!['บุคคลธรรมดา','นิติบุคคล'].includes(f.payeeType)||!/^\d{13}$/.test(f.payerTax)||!/^\d{13}$/.test(f.payeeTax)||!isDate(f.paymentDate)||!['มาตรา 40(1)','มาตรา 40(2)','มาตรา 40(3)','ตามคำสั่งที่ออกตามมาตรา 3 เตรส','อื่น ๆ'].includes(f.income)||!['ภ.ง.ด.1ก','ภ.ง.ด.1ก พิเศษ','ภ.ง.ด.2','ภ.ง.ด.3','ภ.ง.ด.2ก','ภ.ง.ด.3ก','ภ.ง.ด.53'].includes(f.filing)||!optional(f.filingIndex,40)||!optional(f.serial,80)||!optional(f.volume,40)||!(f.issueDate===''||isDate(f.issueDate))||f.confirmed!=='on')return json({error:'invalid withholding draft'},400);
+  if(typeof f.gross!=='string'||typeof f.rate!=='string'||!/^\d+(\.\d{1,2})?$/.test(f.gross)||!/^\d+(\.\d{1,2})?$/.test(f.rate)||Number(f.gross)<=0||Number(f.gross)>100000000||Number(f.rate)<0||Number(f.rate)>100)return json({error:'invalid withholding amounts'},400);
+  const gross=Math.round(Number(f.gross)*100),bp=Math.round(Number(f.rate)*100),tax=Math.round(gross*bp/10000);
+  if(a.gross!==gross||a.tax!==tax||a.net!==gross-tax)return json({error:'amount mismatch'},400);
+  if(!['pending','paid'].includes(f.payment)||!['pending','remitted'].includes(f.remittance)||!optional(f.remitRef,200)||!(f.remitDate===''||isDate(f.remitDate))||(f.payment==='paid'&&f.paymentDate>today)||(f.remittance==='remitted'&&(f.payment!=='paid'||!str(f.remitRef,200)||!isDate(f.remitDate)||f.remitDate<f.paymentDate||f.remitDate>today)))return json({error:'invalid payment status'},400);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(f.reference.normalize('NFKC').trim().toLowerCase()));
+  const expected='wht-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if(id!==expected)return json({error:'invalid reference'},400);
+ }
  const payload=JSON.stringify(body.payload);
  const stmt=body.version===0?env.DB.prepare('INSERT OR IGNORE INTO business_records(workspace_id,kind,id,payload,created_by,updated_by) VALUES(?,?,?,?,?,?)').bind(workspace,kind,id,payload,user.id,user.id):env.DB.prepare('UPDATE business_records SET payload=?,version=version+1,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND kind=? AND id=? AND version=?').bind(payload,user.id,workspace,kind,id,body.version);
  const res=await env.DB.batch([stmt,env.DB.prepare("INSERT INTO business_audit(workspace_id,member_id,kind,record_id,action) SELECT ?,?,?,?,? WHERE changes()=1").bind(workspace,user.id,kind,id,body.version===0?'create':'update')]);
