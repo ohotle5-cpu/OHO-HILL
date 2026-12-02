@@ -50,6 +50,11 @@ function signedInHeader(response,who,user,homepage) {
     .on('header.site-head a.brand',{element(e){e.setAttribute('aria-label','OHO Production หน้าแรก');e.setInnerContent(ohoBrand('header'),{html:true});}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
     .on('head',{element(e){e.append(baseBranding,{html:true});}});
+  // The archive is private; the icon is inserted only after authentication.
+  if(user?.status==='active'&&user.role==='owner'){
+    transform.on('head',{element(e){e.append('<style>.oho-archive-link{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:44px;padding:0 10px;border:1px solid var(--line,#9ba9a3);border-radius:10px;text-decoration:none;color:inherit;font-size:13px;white-space:nowrap}.oho-archive-link svg{width:21px;height:21px;flex:none}@media(max-width:460px){.oho-archive-link span{display:none}}@media print{.oho-archive-link{display:none!important}}</style>',{html:true});}})
+      .on('header.site-head .bar',{element(e){e.append('<a class="oho-archive-link" href="/documents/" aria-label="ค้นหาคลังเอกสาร" title="ค้นหาคลังเอกสาร"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>คลังเอกสาร</span></a>',{html:true});}});
+  }
   if(!homepage)return transform.transform(response);
   return transform
     .on('.entry-hero h1',{element(e){e.setInnerContent(ohoBrand('hero'),{html:true});}})
