@@ -1,5 +1,7 @@
 // Shared drafts are limited to one explicitly configured, owner-approved accounting account.
 const salesKinds=new Set(['quote','invoice','billing','receipt']);
+const ownerConfirmedStates=new Set(['accepted','paid']);
+const sharedTracking=new Set(['draft','sent','accepted','awaiting_invoice','invoiced','awaiting_payment','paid','declined','cancelled']);
 const salesFilter="json_extract(payload,'$.kind') IN ('quote','invoice','billing','receipt')";
 const normalizeEmail=value=>typeof value==='string'?value.trim().toLowerCase():'';
 export function canShareSalesDocuments(env,user,verifiedEmail){
@@ -88,6 +90,7 @@ export async function business(request,env,user,verifiedEmail){
  // Document payloads are drafts, not issued tax documents; numbering is not enabled.
  if(kind==='document'&&body.payload.status!=='draft')return json({error:'draft only'},400);
  if(shared&&(!salesKinds.has(body.payload.kind)||!id.startsWith(body.payload.kind+'-')))return json({error:'forbidden'},403);
+ if(shared&&(!sharedTracking.has(body.payload.tracking)||(body.version===0&&ownerConfirmedStates.has(body.payload.tracking))))return json({error:'owner confirmation required'},403);
  // Withholding records are review drafts; do not treat them as tax filings or issued certificates.
  if(kind==='document'&&(id.startsWith('wht-')||body.payload.kind==='withholding')){
   const p=body.payload,f=p.fields,a=p.amounts;
@@ -122,7 +125,9 @@ export async function business(request,env,user,verifiedEmail){
  const authorization=shared?" AND EXISTS (SELECT 1 FROM members WHERE id=? AND lower(email)=? AND role='accounting' AND status='active')":"";
  const condition=numberCondition+authorization;
  const guards=[...(quoteKey?[workspace,id,quoteKey,quoteKey]:[]),...(shared?[user.id,normalizeEmail(verifiedEmail)]:[])];
- const stmt=body.version===0?env.DB.prepare('INSERT OR IGNORE INTO business_records(workspace_id,kind,id,payload,created_by,updated_by) SELECT ?,?,?,?,?,? WHERE '+condition).bind(workspace,kind,id,payload,user.id,user.id,...guards):env.DB.prepare('UPDATE business_records SET payload=?,version=version+1,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND kind=? AND id=? AND version=? AND '+condition+(shared?" AND json_extract(payload,'$.kind')=?":"")).bind(payload,user.id,workspace,kind,id,body.version,...guards,...(shared?[body.payload.kind]:[]));
+ // Existing owner confirmations survive shared edits, and only the owner can enter or clear them.
+ const protectTracking=shared?" AND (coalesce(json_extract(payload,'$.tracking'),'draft')=? OR (coalesce(json_extract(payload,'$.tracking'),'draft') NOT IN ('accepted','paid') AND ? NOT IN ('accepted','paid')))":"";
+ const stmt=body.version===0?env.DB.prepare('INSERT OR IGNORE INTO business_records(workspace_id,kind,id,payload,created_by,updated_by) SELECT ?,?,?,?,?,? WHERE '+condition).bind(workspace,kind,id,payload,user.id,user.id,...guards):env.DB.prepare('UPDATE business_records SET payload=?,version=version+1,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND kind=? AND id=? AND version=? AND '+condition+(shared?" AND json_extract(payload,'$.kind')=?":"")+protectTracking).bind(payload,user.id,workspace,kind,id,body.version,...guards,...(shared?[body.payload.kind,body.payload.tracking,body.payload.tracking]:[]));
  const res=await env.DB.batch([stmt,env.DB.prepare("INSERT INTO business_audit(workspace_id,member_id,kind,record_id,action) SELECT ?,?,?,?,? WHERE changes()=1").bind(workspace,user.id,kind,id,body.version===0?'create':'update')]);
  if(res[0].meta.changes!==1)return json({error:'version conflict'},409);
  return json({id,version:body.version+1},body.version===0?201:200);
