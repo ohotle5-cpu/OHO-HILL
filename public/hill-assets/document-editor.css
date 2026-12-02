@@ -2,51 +2,106 @@
 @media print{body *{visibility:visible}.site-head,.skip,.crumb,.hero,.privacy,.next,body>footer,.qb-controls{display:none!important}main.shell,#workspace,#oho-document-editor{display:block!important;position:static!important;opacity:1!important;transform:none!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important}#qb-paper{position:static!important;width:100%!important;overflow:visible!important}#qb-paper .qb-head,#qb-paper .qb-meta{break-inside:avoid}}
 .qb-live-total{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px;border:1px solid #d6d9d3;border-radius:12px;background:#f4f7f4}.qb-live-total span{display:flex;flex-direction:column;gap:4px;font-size:14px}.qb-live-total strong{grid-column:1/-1;font-size:24px}.qb-tax-note{font-size:13px;color:#6d4b21}.qb-controls [hidden]{display:none!important}.qb-project{margin-bottom:12px}.qb-controls input,.qb-controls select,.qb-actions button{min-height:44px}@media(max-width:680px){.qb-controls input,.qb-controls select{font-size:16px}.qb-live-total{grid-template-columns:1fr}.qb-live-total span{flex-direction:row;justify-content:space-between}}
 
-/* Quotation A4 print layout: use a readable Excel-style font at 14pt. */
+/* Customer-facing A4 typography, aligned to the signed OHO quotation reference. */
 @media print {
-  body[data-room="quote"] { margin:0!important; padding:0!important; min-width:0!important; }
-  body[data-room="quote"] #qb-paper {
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) { margin:0!important; padding:0!important; min-width:0!important; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper {
     box-sizing:border-box; width:100%!important; max-width:192mm!important;
     margin:0 auto!important; padding:0!important; border:0!important;
     font-family:Aptos,Calibri,"Leelawadee UI",Tahoma,"Noto Sans Thai",Arial,sans-serif;
-    font-size:14pt; line-height:1.2; letter-spacing:normal;
+    font-size:10.5pt; line-height:1.2; letter-spacing:normal;
     overflow:visible!important; overflow-wrap:anywhere;
     color:#111!important; background:#fff!important;
   }
-  body[data-room="quote"] #qb-paper * { box-sizing:border-box; }
-  body[data-room="quote"] #qb-paper .qb-head { gap:3mm; align-items:center; break-inside:avoid; }
-  body[data-room="quote"] #qb-paper .qb-head>div { flex:1; min-width:0; }
-  body[data-room="quote"] #qb-paper .qb-logo { width:26mm; max-height:19mm; flex-shrink:0; }
-  body[data-room="quote"] #qb-paper .qb-head h2 { font-size:18pt; line-height:1.15; margin:0; letter-spacing:normal; }
-  body[data-room="quote"] #qb-paper .qb-head p { margin:0.7mm 0; }
-  body[data-room="quote"] #qb-paper .qb-title { font-size:18pt; line-height:1.1; margin:3mm auto; padding:1.5mm; break-inside:avoid; }
-  body[data-room="quote"] #qb-paper .qb-title small { font-size:12pt; }
-  body[data-room="quote"] #qb-paper .qb-meta { display:flex; gap:3mm; margin-bottom:2mm; break-inside:avoid; }
-  body[data-room="quote"] #qb-paper .qb-meta>div { flex:1; min-width:0; }
-  body[data-room="quote"] #qb-paper .qb-project { margin-bottom:2mm; break-inside:avoid; }
-  body[data-room="quote"] #qb-paper table { width:100%; max-width:100%; table-layout:fixed; border-collapse:collapse; break-inside:auto; }
-  body[data-room="quote"] #qb-paper thead { display:table-header-group; }
-  body[data-room="quote"] #qb-paper tbody { display:table-row-group; }
-  body[data-room="quote"] #qb-paper tr { break-inside:avoid; page-break-inside:avoid; }
-  body[data-room="quote"] #qb-paper th, body[data-room="quote"] #qb-paper td {
-    font-size:14pt; line-height:1.2; padding:1.1mm 1mm;
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper * { box-sizing:border-box; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-head { gap:3mm; align-items:center; break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-head>div { flex:1; min-width:0; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-logo { width:26mm; max-height:19mm; flex-shrink:0; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-head h2 { font-size:14pt; line-height:1.15; margin:0; letter-spacing:normal; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-head p { margin:0.7mm 0; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-title { font-size:14pt; line-height:1.1; margin:3mm auto; padding:1.5mm; break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-title small { font-size:10pt; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-meta { display:flex; gap:3mm; margin-bottom:2mm; break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-meta>div { flex:1; min-width:0; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-project { margin-bottom:2mm; break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper table { width:100%; max-width:100%; table-layout:fixed; border-collapse:collapse; break-inside:auto; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper thead { display:table-header-group; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper tbody { display:table-row-group; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper tr { break-inside:avoid; page-break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th, body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper td {
+    font-size:10.5pt; line-height:1.2; padding:1.1mm 1mm;
     white-space:normal; overflow-wrap:anywhere; vertical-align:top;
     font-variant-numeric:tabular-nums;
   }
-  body[data-room="quote"] #qb-paper th { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-  body[data-room="quote"] #qb-paper th:nth-child(1) { width:9%; }
-  body[data-room="quote"] #qb-paper th:nth-child(2) { width:41%; }
-  body[data-room="quote"] #qb-paper th:nth-child(3) { width:10%; }
-  body[data-room="quote"] #qb-paper th:nth-child(4) { width:20%; }
-  body[data-room="quote"] #qb-paper th:nth-child(5) { width:20%; }
-  body[data-room="quote"] #qb-paper td:nth-child(1), body[data-room="quote"] #qb-paper th:nth-child(1),
-  body[data-room="quote"] #qb-paper td:nth-child(3), body[data-room="quote"] #qb-paper th:nth-child(3) { text-align:center; }
-  body[data-room="quote"] #qb-paper .qb-summary { grid-template-columns:minmax(0,1fr) minmax(0,1fr); break-inside:avoid; page-break-inside:avoid; }
-  body[data-room="quote"] #qb-paper .qb-summary>div { min-width:0; padding:1.5mm; }
-  body[data-room="quote"] #qb-paper .qb-summary>div>div { gap:1.5mm; margin:0.8mm 0; }
-  body[data-room="quote"] #qb-paper .qb-summary span, body[data-room="quote"] #qb-paper .qb-summary b { min-width:0; overflow-wrap:anywhere; }
-  body[data-room="quote"] #qb-paper .qb-summary b { text-align:right; font-variant-numeric:tabular-nums; }
-  body[data-room="quote"] #qb-paper .qb-footer { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1mm; margin-top:2mm; break-inside:avoid; page-break-inside:avoid; }
-  body[data-room="quote"] #qb-paper .qb-footer>div { min-width:0; min-height:18mm; padding:1.5mm; }
-  body[data-room="quote"] #qb-paper .qb-stamp { max-width:100%; max-height:16mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(1) { width:9%; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(2) { width:41%; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(3) { width:10%; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(4) { width:20%; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(5) { width:20%; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper td:nth-child(1), body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(1),
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper td:nth-child(3), body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th:nth-child(3) { text-align:center; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary { grid-template-columns:minmax(0,1fr) minmax(0,1fr); break-inside:avoid; page-break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary>div { min-width:0; padding:1.5mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary>div>div { gap:1.5mm; margin:0.8mm 0; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary span, body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary b { min-width:0; overflow-wrap:anywhere; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary b { text-align:right; font-variant-numeric:tabular-nums; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-footer { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1mm; margin-top:2mm; break-inside:avoid; page-break-inside:avoid; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-footer>div { min-width:0; min-height:18mm; padding:1.5mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-stamp { max-width:100%; max-height:16mm; }
+}
+
+/* Print only the quotation paper, including in the standard editor.
+   Keep the ancestor chain in normal flow so long quotes can paginate. */
+@media print {
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) > :not(main#main),
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) > main#main > :not(#workspace),
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #workspace > :not(#oho-document-editor),
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #oho-document-editor > :not(#qb-paper) {
+    display:none!important;
+  }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) > main#main,
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #workspace,
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #oho-document-editor {
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+    border:0!important;
+    box-shadow:none!important;
+    background:transparent!important;
+  }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper {
+    display:block!important;
+    position:static!important;
+    min-height:0!important;
+    box-shadow:none!important;
+  }
+}
+
+@media print {
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-head p { font-size:9pt; line-height:1.2; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-title { margin:4mm auto; width:42%; border-radius:1.5mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-meta>div:last-child { text-align:right; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th { background:#8e370b!important; color:#fff!important; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-stamp { width:auto; max-width:100%; max-height:17mm; margin:1mm auto; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-footer>div { min-height:20mm; }
+}
+
+@media print {
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-logo { width:32mm; max-height:22mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-title { margin:6mm auto 4mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper td, body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper th {
+    font-size:9.5pt; line-height:1.2; padding:.65mm 1mm;
+  }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-summary { grid-template-columns:minmax(0, 2.2fr) minmax(0, 1fr); font-size:9pt; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-footer { grid-template-columns:minmax(0, 1.6fr) minmax(0, 1.8fr) minmax(0, 1fr); font-size:9pt; }
+}
+
+/* Fixed-height ruled quotation grid; item rows can still grow for multiline text. */
+body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-blank-row td { height:5.2mm; }
+@media print {
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper tbody td { height:5.2mm; }
+  body:is([data-room="quote"],[data-room="invoice"],[data-room="receipt"]) #qb-paper .qb-blank-row td { height:5.2mm; }
 }
