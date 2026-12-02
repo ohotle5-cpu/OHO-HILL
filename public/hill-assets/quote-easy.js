@@ -64,7 +64,7 @@
  move(company,['qb-company','qb-companytax','qb-address','qb-phone']);header.append(brand,company);sheet.append(header,node('h2','qe-title','ใบเสนอราคา / QUOTATION'));
  const customer=node('div','qe-grid');move(customer,['qb-client','qb-number','qb-clientaddress','qb-date','qb-clienttax','qb-branch','qb-project','qb-eventdate','qb-venue','qb-ref','qb-due']);sheet.append(customer);
  sheet.append(node('h3','qe-line','รายการสินค้า / บริการ'));
- const cols=node('div','qe-cols');for(const title of ['รายการ','จำนวน','ราคา / หน่วย','ภาษีหัก','แถม','ลบ','จำนวนเงิน'])cols.append(node('span','',title));sheet.append(cols,$('qb-items'));
+ const cols=node('div','qe-cols');for(const title of ['รายการ','จำนวน','ราคา / หน่วย','ภาษีหัก','แถม','ลบ','จำนวนเงิน'])cols.append(node('span','',title));sheet.append(cols,$('qb-items'),$('qb-catalog'));
  const addWrap=node('div','qb-actions'),add=$('qb-add');add.textContent='＋ เพิ่มรายการ';addWrap.append(add,$('qb-sample'));sheet.append(addWrap);
  add.addEventListener('click',()=>{$('qb-items').lastElementChild?.querySelector('.desc')?.focus();});
  const taxes=node('div','qe-grid');move(taxes,['qb-discount','qb-vat','qb-wht','qb-note']);sheet.append(taxes,$('qb-live-total'));
