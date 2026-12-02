@@ -1,3 +1,4 @@
+import { publicProduction } from './public-production.mjs';
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 import { business } from './business.mjs';
 
@@ -58,6 +59,9 @@ function signedInHeader(response,who,user,homepage) {
 }
 async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
+  // Only exact public portfolio routes are exempt. All other paths keep existing authentication.
+  const publicPage=publicProduction(request,path);
+  if(publicPage)return publicPage;
   const who=await identity(request,env);
   if(!who)return page('ต้องเข้าสู่ระบบ','<p>กรุณาเข้าผ่านหน้า Google Sign-in ของ Cloudflare Access ที่กำหนดไว้สำหรับ OHO-HILL</p>',401);
   const u=await currentUser(env,who);
