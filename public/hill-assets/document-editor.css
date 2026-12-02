@@ -50,3 +50,42 @@
   body[data-room="quote"] #qb-paper .qb-footer>div { min-width:0; min-height:18mm; padding:1.5mm; }
   body[data-room="quote"] #qb-paper .qb-stamp { max-width:100%; max-height:16mm; }
 }
+
+/* OHO quotation reference: physical A4 layout; measured blank rows are display-only. */
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout {
+  box-sizing:border-box; width:192mm; max-width:100%; padding:0; border:0;
+  font-family:Arial,Tahoma,"Noto Sans Thai",sans-serif; font-size:10pt; line-height:1.22;
+  color:#111; background:#fff; overflow-wrap:break-word;
+}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout * {box-sizing:border-box}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-head {min-height:33mm; gap:3mm; align-items:center}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-logo {width:36mm; max-height:23mm; flex-shrink:0; object-fit:contain}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-head h2 {font-size:16pt;line-height:1.15}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-head p {font-size:8pt;margin:.6mm 0}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-title {width:42%;font-size:13pt;line-height:1.1;border:0.5mm solid #8d3932;border-radius:2mm;margin:4mm auto;padding:1.2mm}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-title small {font-size:11pt}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-meta {min-height:22mm;gap:4mm;margin:3mm 0 2mm;align-items:start}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-meta>div:first-child {flex:2;min-width:0}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-meta>div:last-child {flex:1;min-width:0;text-align:right}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-project {margin-bottom:1mm}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout table {width:100%;border-collapse:collapse;table-layout:fixed}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout :is(th,td) {font-size:9pt;line-height:1.15;padding:.55mm 1mm;vertical-align:middle;border:.2mm solid #555;white-space:normal;overflow-wrap:anywhere}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout th {background:#873811!important;color:white!important;height:7mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout th:nth-child(1) {width:8.5%}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout th:nth-child(2) {width:53%}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout th:nth-child(3) {width:8.5%}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout th:nth-child(4) {width:13%}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout th:nth-child(5) {width:17%}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout tbody tr {height:5.2mm;break-inside:avoid}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-pad-row td {padding:0;line-height:0;font-size:0;color:transparent}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-summary {grid-template-columns:minmax(0,70%) minmax(0,30%);min-height:26mm;font-size:9pt;break-inside:avoid}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-summary>div {min-width:0;padding:1mm}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-summary>div>div {gap:1mm;margin:.45mm 0}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-footer {grid-template-columns:minmax(0,36fr) minmax(0,41fr) minmax(0,23fr);gap:1mm;margin-top:3mm;break-inside:avoid;font-size:9pt}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-footer>div {min-width:0;min-height:28mm;padding:1.5mm}
+body[data-room="quote"] :is(#qb-paper,.qb-a4-measure).qb-a4-layout .qb-stamp {max-width:100%;max-height:17mm;object-fit:contain}
+body[data-room="quote"] .qb-a4-measure {position:absolute!important;left:-10000px!important;top:0!important;visibility:hidden!important;display:block!important;width:192mm!important;max-width:none!important;margin:0!important;box-shadow:none!important;pointer-events:none}
+@media print {
+ body[data-room="quote"] #qb-paper.qb-a4-layout {display:block!important;position:static!important;width:192mm!important;max-width:100%!important;min-height:0!important;margin:0 auto!important;padding:0!important;box-shadow:none!important}
+ body[data-room="quote"] .qb-a4-measure {display:none!important}
+}
