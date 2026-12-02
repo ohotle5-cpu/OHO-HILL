@@ -146,7 +146,9 @@ async function handle(request,env){
   }
   if(!u||u.status!=='active'||!['owner','accounting'].includes(u.role))return redirect('/account');
   // Existing UI is still local-only; the authenticated API is available separately.
-  const assetRequest=hillHome?new Request(new URL('/index.html',url.origin),request):request;
+  // The asset binding canonicalizes /index.html to /. Fetch / directly from ASSETS,
+  // not through this Worker (where / serves OHO Production), so /hill/ stays private.
+  const assetRequest=hillHome?new Request(new URL('/',url.origin),request):request;
   const response=await env.ASSETS.fetch(assetRequest);
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
