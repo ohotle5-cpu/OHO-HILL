@@ -47,7 +47,8 @@ function signedInHeader(response,who,user,homepage) {
   const css='<style>.site-head .oho-session{display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;min-width:0}.oho-session-profile,.oho-session-logout{color:inherit;text-decoration:none}.oho-session-profile{display:grid;min-width:0;gap:.15rem}.oho-session-profile span{font-size:.7rem;color:#b5d4bf}.oho-session-profile strong{font-size:.81rem;max-width:32ch;overflow-wrap:anywhere}.oho-session-logout{font-size:.77rem;white-space:nowrap;border:1px solid var(--line,#668077);border-radius:.65rem;padding:.35rem .55rem}.oho-session-gear{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--line,#668077);border-radius:.75rem;color:inherit}.oho-session-gear:hover{background:#ffffff14}.oho-session a:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(max-width:580px){.site-head .bar{flex-wrap:wrap}.site-head .oho-session{width:100%;justify-content:flex-end;padding-block:.2rem}.oho-session-profile strong{font-size:.75rem}}</style>';
   const baseBranding='<style>.oho-brand-art{display:block;width:auto;height:auto;color:inherit}.site-head .brand .oho-brand-art{width:clamp(86px,14vw,126px);height:auto}.entry-hero h1 .oho-brand-art{width:clamp(168px,36vw,335px);height:auto}</style>';
   const transform=new HTMLRewriter()
-    .on('header.site-head a.brand',{element(e){e.setAttribute('aria-label','OHO Production หน้าแรก');e.setInnerContent(ohoBrand('header'),{html:true});}})
+    .on('header.site-head a.brand',{element(e){e.setAttribute('aria-label','OHO HILL หน้าแรก');e.setAttribute('href','/hill/');e.setInnerContent(ohoBrand('header'),{html:true});}})
+    .on('a[href="/"]',{element(e){e.setAttribute('href','/hill/');}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
     .on('head',{element(e){e.append(baseBranding,{html:true});}});
   // The archive is private; the icon is inserted only after authentication.
@@ -60,14 +61,15 @@ function signedInHeader(response,who,user,homepage) {
     .on('.entry-hero h1',{element(e){e.setInnerContent(ohoBrand('hero'),{html:true});}})
     .on('head',{element(e){e.append(css,{html:true});}})
     .on('.site-head .bar',{element(e){e.append(profile,{html:true});}})
-    .on('#rooms.entry-grid',{element(e){e.append('<a class="entry-card oho-glass-entry" href="/oho-production/"><small>03 / PUBLIC PORTFOLIO</small><h2>OHO Production</h2><strong lang="en">Portfolio &amp; Services</strong><p>เว็บไซต์บริษัทและผลงานสำหรับลูกค้า</p><span aria-hidden="true">↗</span></a>',{html:true});}})
     .transform(response);
 }
 async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
+  const hillHome=path==='/hill/'||path==='/hill/index.html';
   // Only exact public portfolio routes are exempt. All other paths keep existing authentication.
   const publicPage=publicProduction(request,path);
   if(publicPage)return publicPage;
+  if(path==='/hill'&&['GET','HEAD'].includes(request.method))return redirect('/hill/');
   const who=await identity(request,env);
   if(!who)return page('ต้องเข้าสู่ระบบ','<p>กรุณาเข้าผ่านหน้า Google Sign-in ของ Cloudflare Access ที่กำหนดไว้สำหรับ OHO-HILL</p>',401);
   const u=await currentUser(env,who);
@@ -118,16 +120,16 @@ async function handle(request,env){
     return page('ไม่พบรายการ','',404);
   }
   if(!['GET','HEAD'].includes(request.method))return page('ไม่รองรับคำขอ','',405);
-  if(path==='/employee'||path==='/employee/')return redirect(u?.status==='active'?'/':'/account');
-  if((path==='/'||path==='/index.html')&&u?.role==='employee'&&u.status==='active'){
+  if(path==='/employee'||path==='/employee/')return redirect(u?.status==='active'?'/hill/':'/account');
+  if(hillHome&&u?.role==='employee'&&u.status==='active'){
     return page('หน้าแรกพนักงาน',accountBody(who,u)+'<article><h2>Dashboard พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>');
   }
   if(path==='/account'||path==='/account/'){
     let body=accountBody(who,u);
     if(!u)body+='<article><h2>ลงทะเบียนพนักงาน</h2><p>ส่งคำขอให้เจ้าของอนุมัติก่อนเข้าถึงข้อมูลบริษัท</p><form method="post" action="/account/register"><button>ส่งคำขอลงทะเบียน</button></form></article>';
     else if(u.status!=='active')body+='<p>ยังไม่สามารถเปิดข้อมูลบริษัทได้ กรุณาติดต่อเจ้าของระบบ</p>';
-    else if(u.role==='employee')body+='<article><h2>พื้นที่พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p><a class="action" href="/">กลับไปหน้าหลัก</a></p></article>';
-    else body+='<p><a class="action" href="/">เปิดแดชบอร์ดเดิม (ทดลอง)</a></p>';
+    else if(u.role==='employee')body+='<article><h2>พื้นที่พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p><a class="action" href="/hill/">กลับไปหน้าหลัก</a></p></article>';
+    else body+='<p><a class="action" href="/hill/">เปิดแดชบอร์ดเดิม (ทดลอง)</a></p>';
     if(u?.role==='owner'&&u.status==='active'){
       const {results}=await env.DB.prepare("SELECT id,email,role,status FROM members WHERE role!='owner' ORDER BY created_at DESC LIMIT 500").all();
       const counts=await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM members WHERE role!='owner'").first();
@@ -144,11 +146,12 @@ async function handle(request,env){
   }
   if(!u||u.status!=='active'||!['owner','accounting'].includes(u.role))return redirect('/account');
   // Existing UI is still local-only; the authenticated API is available separately.
-  const response=await env.ASSETS.fetch(request);
+  const assetRequest=hillHome?new Request(new URL('/index.html',url.origin),request):request;
+  const response=await env.ASSETS.fetch(assetRequest);
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
   if(request.method==='GET'&&response.ok&&/^text\/html\b/i.test(safe.get('Content-Type')||'')){
-    return signedInHeader(output,who,u,path==='/'||path==='/index.html');
+    return signedInHeader(output,who,u,hillHome);
   }
   return output;
 }
