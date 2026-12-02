@@ -171,7 +171,7 @@ try{
  let pendingQuoteId='';let activeId=null,activeVersion=0,busy=false,opening=false,records=[],nextCursor='';
  const panel=document.createElement('section');
  panel.className='qb-history';
- panel.innerHTML='<h2>ประวัติ'+type[0]+' / Document History</h2><p>บันทึกข้อมูลบนระบบบัญชีที่เข้าสู่ระบบแล้ว (เฉพาะเจ้าของในรุ่นทดสอบ) • สถานะเป็นข้อมูลติดตามที่ผู้ใช้ยืนยันเอง ไม่ใช่การลงบัญชีหรือออกเอกสารภาษีอัตโนมัติ • ไม่รวมรูปโลโก้และตราประทับที่อัปโหลด</p><div class="qb-actions"><label>สถานะงาน<select id="qb-track">'+Object.entries(stages).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><button type="button" id="qb-cloud-save">บันทึก'+type[0]+'</button><button type="button" id="qb-history-refresh">โหลดประวัติ</button><button type="button" id="qb-history-new">สร้างใบใหม่</button></div><p id="qb-history-message" role="status" aria-live="polite"></p><label>ค้นหาในรายการที่โหลดแล้ว<input id="qb-history-search" placeholder="เลขที่ / ลูกค้า / ชื่องาน"></label><div id="qb-history-list"></div><button type="button" id="qb-history-more" hidden>โหลดเพิ่มเติม</button>';
+ panel.innerHTML='<h2>ประวัติ'+type[0]+' / Document History</h2><p>บันทึกข้อมูลบนระบบบัญชีที่เข้าสู่ระบบแล้ว ตามสิทธิ์ที่กำหนด • สถานะเป็นข้อมูลติดตามที่ผู้ใช้ยืนยันเอง ไม่ใช่การลงบัญชีหรือออกเอกสารภาษีอัตโนมัติ • ไม่รวมรูปโลโก้และตราประทับที่อัปโหลด</p><div class="qb-actions"><label>สถานะงาน<select id="qb-track">'+Object.entries(stages).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><button type="button" id="qb-cloud-save">บันทึก'+type[0]+'</button><button type="button" id="qb-history-refresh">โหลดประวัติ</button><button type="button" id="qb-history-new">สร้างใบใหม่</button></div><p id="qb-history-message" role="status" aria-live="polite"></p><label>ค้นหาในรายการที่โหลดแล้ว<input id="qb-history-search" placeholder="เลขที่ / ลูกค้า / ชื่องาน"></label><div id="qb-history-list"></div><button type="button" id="qb-history-more" hidden>โหลดเพิ่มเติม</button>';
  $('qb-status').before(panel);
  if(kind==='quote'){
  const savebar=document.createElement('div');savebar.className='qb-actions';savebar.style.cssText='margin:16px 0;padding:12px;border:1px solid #c5d3d1;border-radius:12px';
@@ -180,6 +180,16 @@ try{
  }
  const notify=message=>{hmsg(message);if(kind==='quote'){ const result=$('qb-save-result');if(result)result.textContent=message;window.alert(message); }};
  const hmsg=x=>$('qb-history-message').textContent=x;
+ const sharedSales=document.body.dataset.ohoSharedSales==='true';
+ const ownerStates=new Set(['accepted','paid']);
+ function showTrackingPermission(){
+  if(!sharedSales)return;
+  const field=$('qb-track');
+  for(const option of field.options){if(ownerStates.has(option.value))option.disabled=true;}
+  field.disabled=ownerStates.has(field.value);
+  field.title='เฉพาะเจ้าของยืนยันสถานะอนุมัติหรือรับเงิน';
+ }
+ showTrackingPermission();
  const quoteSnapshot=()=>JSON.stringify([ids.map(val),data(),$('qb-track').value]);
  let cleanQuote=kind==='quote'?quoteSnapshot():null;
  function quoteModeUrl(easy,record=activeId){
@@ -246,7 +256,7 @@ try{
    if(p?.kind!==kind||!Array.isArray(p.rows)||p.rows.length>200)throw Error('ข้อมูลเอกสารไม่ถูกต้อง');
    ids.forEach(k=>{if(Object.hasOwn(p.fields||{},k))$('qb-'+k).value=String(p.fields[k]);});
    items.replaceChildren();p.rows.forEach(row);activeId=r.id;activeVersion=r.version;pendingQuoteId='';
-   $('qb-track').value=Object.hasOwn(stages,p.tracking)?p.tracking:'draft';
+   $('qb-track').value=Object.hasOwn(stages,p.tracking)?p.tracking:'draft';showTrackingPermission();
    for(const k of ['registered','paid','authorized','wht7-confirm'])$('qb-'+k).checked=false;
    logo='/hill-assets/oho-production-logo.svg';stamp='';render();if(kind==='quote'){cleanQuote=quoteSnapshot();syncQuoteUrl();}hmsg('เปิดฉบับที่บันทึกแล้ว กรุณาตรวจสอบข้อมูลและการยืนยันภาษีใหม่');panel.scrollIntoView({block:'nearest'});
   }catch(e){hmsg(e.message);}finally{opening=false;}
@@ -258,7 +268,7 @@ try{
   if(!fields.number.trim()&&(kind!=='quote'||tracking!=='draft')){notify('ยังบันทึกไม่ได้: กรอกเลขที่เอกสารก่อนเปลี่ยนสถานะ');return;}
   if(!fields.client.trim()||!rows.length||rows.length>200||rows.some(r=>!r.desc.trim()||r.qty<=0)){notify('ยังบันทึกไม่ได้: กรอกชื่อลูกค้าและรายการอย่างน้อย 1 รายการ ราคายังไม่ต้องใส่');return;}
   if(!Object.hasOwn(stages,tracking))return;
-  if(tracking==='paid'&&!confirm('ยืนยันว่าได้รับเงินแล้วจริงหรือไม่? สถานะนี้เป็นการติดตามงานเท่านั้น'))return;
+  if(tracking==='paid'&&!sharedSales&&!confirm('ยืนยันว่าได้รับเงินแล้วจริงหรือไม่? สถานะนี้เป็นการติดตามงานเท่านั้น'))return;
   busy=true;$('qb-cloud-save').disabled=true;hmsg('กำลังบันทึกลงฐานข้อมูล...');if(kind==='quote'){const result=$('qb-save-result');if(result)result.textContent='กำลังบันทึกลงฐานข้อมูล...';}
   try{
    const bytes=new TextEncoder().encode(fields.number.normalize('NFKC').trim().toLowerCase());
