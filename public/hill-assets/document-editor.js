@@ -114,9 +114,43 @@ function row(item={}){const el=document.createElement('div');el.className='qb-ro
 function data(){return [...items.children].map(r=>({desc:r.querySelector('.desc').value,qty:Math.max(0,Math.min(10000,Number(r.querySelector('.qty').value)||0)),price:money(r.querySelector('.price').value)/100,rate:Number(r.querySelector('.rate').value),free:r.querySelector('.free').checked}));}
 function calculate(rows,discount,vat,wht){const lines=rows.map(r=>({...r,amount:r.free?0:Math.round(r.qty*money(r.price))}));const subtotal=lines.reduce((s,r)=>s+r.amount,0);const d=Math.min(subtotal,money(discount)),base=subtotal-d;let rem=d;const paid=lines.filter(r=>r.amount>0);let withheld=0;paid.forEach((r,i)=>{const a=i===paid.length-1?rem:Math.min(rem,Math.round(d*r.amount/subtotal));rem-=a;withheld+=Math.round((r.amount-a)*(wht==='line'?r.rate:Number(wht))/100)});const tax=Math.round(base*Number(vat)/100);return {lines,subtotal,d,base,tax,total:base+tax,withheld,net:base+tax-withheld};}
 const val=x=>$('qb-'+x).value;
+
+/* Fill the unused A4 area with visual-only rows so totals and signatures stay at the foot.
+   Never store blank rows or include them in calculations. Long documents remain natural-flow. */
+function padQuotePage(){
+  if(kind!=='quote')return;
+  paper.classList.add('qb-a4-layout');
+  const body=paper.querySelector('tbody');
+  if(!body)return;
+  body.querySelectorAll('.qb-pad-row').forEach(row=>row.remove());
+  const measure=paper.cloneNode(true);
+  measure.removeAttribute('id');
+  measure.classList.add('qb-a4-measure');
+  measure.setAttribute('aria-hidden','true');
+  document.body.append(measure);
+  const target=277.5*96/25.4, step=5.2*96/25.4;
+  const makeRow=()=>{const tr=document.createElement('tr');tr.className='qb-pad-row';tr.setAttribute('aria-hidden','true');for(let i=0;i<5;i++)tr.append(document.createElement('td'));return tr;};
+  try{
+    const measuredBody=measure.querySelector('tbody');
+    const remaining=target-measure.getBoundingClientRect().height;
+    if(!Number.isFinite(remaining)||remaining<step)return;
+    const count=Math.min(52,Math.floor(remaining/step));
+    for(let i=0;i<count;i++)measuredBody.append(makeRow());
+    while(measuredBody.lastElementChild?.classList.contains('qb-pad-row')&&measure.getBoundingClientRect().height>target)measuredBody.lastElementChild.remove();
+    const blanks=[...measuredBody.querySelectorAll('.qb-pad-row')];
+    if(blanks.length){
+      const extra=Math.max(0,target-measure.getBoundingClientRect().height);
+      blanks[blanks.length-1].style.height=(step+extra)+'px';
+      if(measure.getBoundingClientRect().height>target+0.5)blanks[blanks.length-1].style.height='';
+      body.append(...blanks.map(row=>row.cloneNode(true)));
+    }
+  }finally{measure.remove();}
+}
+
 function render(){const rows=data();const r=calculate(rows,val('discount'),val('vat'),val('wht'));const special=val('wht')==='7'||(val('wht')==='line'&&rows.some(x=>x.rate===7));$('qb-wht7-label').hidden=!special;if(!special)$('qb-wht7-confirm').checked=false;$('qb-live-total').innerHTML='<span>ยอดก่อน VAT <b>'+fmt(r.base)+'</b></span><span>VAT <b>+'+fmt(r.tax)+'</b></span><span>หัก ณ ที่จ่าย <b>−'+fmt(r.withheld)+'</b></span><strong>ยอดรับสุทธิ ฿'+fmt(r.net)+'</strong>';const details=r.lines.map((x,i)=>'<tr><td>'+(i+1)+'.</td><td>'+esc(x.desc)+'</td><td>'+esc(x.qty)+'</td><td>'+(x.free?'—':fmt(money(x.price)))+'</td><td>'+(x.free?'Included':fmt(x.amount))+'</td></tr>').join('');
 const totals=[['รวมเงิน',r.subtotal],['ส่วนลด',r.d],['ยอดก่อนภาษี',r.base],['ภาษีมูลค่าเพิ่ม '+val('vat')+'%',r.tax],['รวมเงินทั้งสิ้น',r.total],['หัก ณ ที่จ่าย '+(val('wht')==='line'?'(แยกรายการ)':val('wht')+'%'),r.withheld],['ยอดรับสุทธิ',r.net]];
 paper.innerHTML='<div class="qb-head">'+(logo?'<img class="qb-logo" src="'+logo+'" alt="โลโก้บริษัท">':'')+'<div><h2>'+esc(val('company'))+'</h2><p>'+esc(val('address'))+'</p><p>โทร. '+esc(val('phone'))+'</p><p>เลขประจำตัวผู้เสียภาษี '+esc(val('companytax'))+'</p></div></div><h3 class="qb-title">'+type[0]+'<br><small>'+type[1]+'</small></h3><div class="qb-meta"><div>นามลูกค้า: '+esc(val('client'))+'<br>ที่อยู่: '+esc(val('clientaddress'))+'<br>เลขประจำตัวผู้เสียภาษี: '+esc(val('clienttax'))+'<br>'+esc(val('branch'))+'</div><div>เลขที่: '+esc(val('number'))+'<br>วันที่: '+esc(val('date'))+'<br>อ้างอิง: '+esc(val('ref'))+'<br>กำหนดชำระ / รับเงิน: '+esc(val('due'))+'</div></div><div class="qb-project">'+(val('project')?'ชื่องาน: '+esc(val('project'))+'<br>':'')+(val('eventdate')?'วันที่จัดงาน: '+esc(val('eventdate'))+'<br>':'')+(val('venue')?'สถานที่: '+esc(val('venue')):'')+'</div><table><thead><tr><th>ลำดับ</th><th>รายการ</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>จำนวนเงิน</th></tr></thead><tbody>'+details+'</tbody></table><div class="qb-summary"><div>หมายเหตุ: '+esc(val('note'))+'</div><div>'+totals.map(([k,v])=>'<div><span>'+k+'</span><b>'+fmt(v)+'</b></div>').join('')+'</div></div><div class="qb-footer"><div>ข้อมูลบัญชีรับเงิน<br>'+esc(val('bank'))+'</div><div>ผู้อนุมัติ<br>ลงชื่อ __________________<br>วันที่ __________________</div><div>ลงนาม'+(stamp&&$('qb-authorized').checked?'<img class="qb-stamp" src="'+stamp+'" style="'+(val('stamp-color')==='black'?'filter:grayscale(1) brightness(.55)':'')+'" alt="ตราประทับดิจิทัล">':'<br><br>')+'<br>ผู้มีอำนาจลงนาม</div></div>';
+ padQuotePage();
 }
 function valid(){const rows=data();if((val('wht')==='7'||(val('wht')==='line'&&rows.some(r=>r.rate===7)))&&!$('qb-wht7-confirm').checked)return 'กรุณาตรวจสอบและยืนยันว่าอัตราหัก ณ ที่จ่าย 7% ใช้ได้กับงานนี้';if(kind==='quote'&&!val('client').trim())return 'กรุณากรอกนามลูกค้า';if(!val('number').trim()){return 'กรุณากรอกเลขที่เอกสารที่ไม่ซ้ำ';}if(!rows.length||rows.some(x=>!x.desc.trim()||x.qty<=0)){return 'กรุณากรอกรายการและจำนวนให้ครบ';}if((kind==='tax'||val('vat')==='7')&&!$('qb-registered').checked)return 'กรุณายืนยันสถานะจด VAT ก่อนออกเอกสาร';if(kind==='tax'&&(!val('client').trim()||!val('clientaddress').trim()||!/^\d{13}$/.test(val('companytax'))||!val('clienttax').trim()||val('vat')!=='7'))return 'ใบกำกับภาษีต้องมีข้อมูลผู้ซื้อและผู้ขายครบและเลือก VAT ให้ถูกต้อง';if(kind==='receipt'&&(!$('qb-paid').checked||!val('client').trim()||!val('due')))return 'ยืนยันรับเงินจริง กรอกผู้ชำระและวันที่รับเงินก่อน';return '';}
 function msg(s){$('qb-status').textContent=s;}
@@ -124,7 +158,7 @@ function download(bytes,name,type){const blob=new Blob([bytes],{type});const lin
 $('qb-add').onclick=()=>{row();render()};$('qb-sample').onclick=()=>{items.replaceChildren();catalog.slice(9,18).forEach(desc=>row({desc:kind==='quote'?(quoteCatalogAliases[desc]||desc):desc}));render();msg('เพิ่มรายการตัวอย่างแล้ว กรุณากรอกราคาและจำนวนตามจริง');};
 root.addEventListener('input',render);root.addEventListener('change',render);
 for(const [id,set] of [['qb-logo',x=>logo=x],['qb-stamp',x=>stamp=x]])$(id).onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>5e6){msg('ใช้รูป PNG, JPEG หรือ WebP ไม่เกิน 5 MB');return;}const reader=new FileReader();reader.onload=()=>{set(reader.result);render()};reader.readAsDataURL(f);};
-$('qb-print').onclick=()=>{const err=valid();if(err){msg(err);return;}render();window.print();};
+$('qb-print').onclick=async()=>{const err=valid();if(err){msg(err);return;}if(document.fonts?.ready)await document.fonts.ready;render();window.print();};
 $('qb-json').textContent='บันทึกไฟล์แก้ไขภายหลัง';$('qb-json').onclick=()=>{const fields=Object.fromEntries(ids.map(x=>[x,val(x)]));download(JSON.stringify({version:1,kind,fields,rows:data()},null,2),(val('number')||'OHO-document')+'.json','application/json');msg('ส่งออกข้อมูลแล้ว (ไม่รวมรูปตราประทับและโลโก้)');};
 $('qb-load').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>1e6)throw Error();const obj=JSON.parse(await f.text());if(obj.version!==1||!Array.isArray(obj.rows)||obj.rows.length>200)throw Error();ids.forEach(k=>{if(Object.hasOwn(obj.fields||{},k)&&(!['number','date','due'].includes(k)||obj.kind===kind))$('qb-'+k).value=String(obj.fields[k]);});items.replaceChildren();obj.rows.forEach(row);$('qb-registered').checked=false;$('qb-paid').checked=false;$('qb-authorized').checked=false;$('qb-wht7-confirm').checked=false;render();msg('เปิดข้อมูลแล้ว ตรวจสอบและออกเลขเอกสารใหม่ตามประเภท');}catch{msg('เปิดไฟล์ไม่ได้ กรุณาใช้ JSON ที่ส่งออกจากระบบ');}};
 // Explicit, one-time handoff within the current browser tab. No server storage.
