@@ -55,6 +55,7 @@ function signedInHeader(response,who,user,homepage) {
     .on('.entry-hero h1',{element(e){e.setInnerContent(ohoBrand('hero'),{html:true});}})
     .on('head',{element(e){e.append(css,{html:true});}})
     .on('.site-head .bar',{element(e){e.append(profile,{html:true});}})
+    .on('#rooms.entry-grid',{element(e){e.append('<a class="entry-card oho-glass-entry" href="/oho-production/"><small>03 / PUBLIC PORTFOLIO</small><h2>OHO Production</h2><strong lang="en">Portfolio &amp; Services</strong><p>เว็บไซต์บริษัทและผลงานสำหรับลูกค้า</p><span aria-hidden="true">↗</span></a>',{html:true});}})
     .transform(response);
 }
 async function handle(request,env){
