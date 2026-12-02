@@ -93,5 +93,5 @@
  const ai=$('oho-ai');if(ai)$('workspace')?.after(ai);
  const heading=document.querySelector('.qe-intro h1');if(heading)heading.textContent='ใบเสนอราคาแบบเด็กน้อย';
  const description=document.querySelector('.qe-intro p');if(description)description.textContent='แตะช่องบนกระดาษ A4 เพื่อแก้ไข เพิ่มรายการ และบันทึกได้เลย';
- const link=document.querySelector('.qe-mode-link');if(link)link.hidden=true;
+ const link=document.querySelector('.qe-mode-link');if(link){link.hidden=true;link.style.display='none';}
 })();
