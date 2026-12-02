@@ -106,7 +106,7 @@ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric
 const date=day.find(x=>x.type==='year').value+'-'+day.find(x=>x.type==='month').value+'-'+day.find(x=>x.type==='day').value;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const field=(id,label,value='',extra='')=>'<label>'+label+'<input id="'+id+'" value="'+esc(value)+'" '+extra+'></label>';
-root.innerHTML='<div class="qb-controls"><h2>สร้าง'+type[0]+'</h2><p>กรอกเองหรือเลือกรายการอุปกรณ์ • เลือกภาษีแล้วดูยอดทันที • ข้อมูลอยู่ในเครื่องหรือไฟล์ที่คุณบันทึกเอง ไม่ใช่ฐานข้อมูลกลาง</p><div class="qb-grid">'+field('qb-company','ชื่อบริษัท','OHO PRODUCTION CO. CO., LTD.')+field('qb-companytax','เลขประจำตัวผู้เสียภาษี','0215569015289','inputmode="numeric" maxlength="13"')+field('qb-address','ที่อยู่บริษัท','20/29 หมู่ที่ 3 ตำบลทับมา อำเภอเมืองระยอง จังหวัดระยอง 21000')+field('qb-phone','โทรศัพท์','092-4719772')+field('qb-number','เลขที่เอกสาร','','placeholder="'+type[2]+'-YYYYMMDD-001"')+field('qb-date','วันที่',date,'type="date"')+field('qb-client','นามลูกค้า')+field('qb-project','ชื่องาน / โปรเจกต์')+field('qb-eventdate','วันที่จัดงาน','','type="date"')+field('qb-venue','สถานที่จัดงาน')+field('qb-clientaddress','ที่อยู่ลูกค้า')+field('qb-clienttax','เลขประจำตัวผู้เสียภาษีลูกค้า','','inputmode="numeric" maxlength="13"')+field('qb-branch','สำนักงานใหญ่ / สาขา','สำนักงานใหญ่')+field('qb-ref','เลขเอกสารอ้างอิง')+field('qb-due','กำหนดชำระ / วันรับเงิน','','type="date"')+field('qb-bank','ข้อมูลบัญชีรับเงิน (กรอกเอง)')+'</div><div class="qb-grid"><label>โลโก้บริษัท (รูปภาพ)<input id="qb-logo" type="file" accept="image/png,image/jpeg,image/webp"></label><label>ตราประทับที่ได้รับอนุญาต (รูปภาพ)<input id="qb-stamp" type="file" accept="image/png,image/jpeg,image/webp"></label></div><datalist id="qb-catalog">'+(kind==='quote'?quoteCatalog:catalog).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id="qb-items"></div><div class="qb-actions"><button type="button" id="qb-add">+ เพิ่มรายการ</button><button type="button" id="qb-sample">ตัวอย่างรายการอุปกรณ์</button></div><div class="qb-grid">'+field('qb-discount','ส่วนลด (บาท)','0','type="number" min="0" step=".01"')+'<label>ภาษีมูลค่าเพิ่ม VAT (บวก)<select id="qb-vat"><option value="0">ไม่คิด VAT</option><option value="7">7% (เมื่อจด VAT แล้ว)</option></select></label><label>ภาษีหัก ณ ที่จ่าย (หักจากยอดก่อน VAT)<select id="qb-wht"><option value="0">ไม่หัก</option><option value="3">3% ทุกบรรทัด (กรณีใช้ได้)</option><option value="5">5% ทุกบรรทัด (กรณีใช้ได้)</option><option value="7">7% (เฉพาะเมื่อยืนยันว่าใช้ได้)</option><option value="line">แยกตามรายการ</option></select></label>'+field('qb-note','หมายเหตุ / เงื่อนไข')+'</div><label class="qb-check"><input type="checkbox" id="qb-registered">ยืนยันว่าบริษัทจด VAT และมีสิทธิออกใบกำกับภาษี</label><label class="qb-check"><input type="checkbox" id="qb-paid">ยืนยันได้รับเงินจริงแล้ว (สำหรับใบเสร็จ)</label><label class="qb-check"><input type="checkbox" id="qb-authorized">ยืนยันสิทธิใช้ตราประทับและอนุมัติเอกสาร</label><div id="qb-live-total" class="qb-live-total" aria-live="polite"></div><p class="qb-tax-note">VAT 7% และหัก ณ ที่จ่ายเป็นคนละภาษี เลือกอัตราหักตามประเภทงานจริง ไม่ใช้ 7% เป็นค่าเริ่มต้น</p><label class="qb-check" id="qb-wht7-label" hidden><input type="checkbox" id="qb-wht7-confirm">ยืนยันว่าตรวจสอบอัตราหัก 7% สำหรับรายการนี้แล้ว</label><div class="qb-actions"><button id="qb-print" type="button">พิมพ์ / บันทึก PDF</button><button id="qb-json" type="button">บันทึกข้อมูลเอกสาร JSON</button><label>เปิดข้อมูล JSON<input id="qb-load" type="file" accept="application/json"></label><a class="qb-drive" href="https://drive.google.com/" target="_blank" rel="noopener">เปิด Google Drive เพื่ออัปโหลด PDF</a></div><p id="qb-status" role="status"></p></div><article id="qb-paper" class="qb-paper"></article>';
+root.innerHTML='<div class="qb-controls"><h2>สร้าง'+type[0]+'</h2><p>กรอกเองหรือเลือกรายการอุปกรณ์ • เลือกภาษีแล้วดูยอดทันที • กดบันทึกเอกสารเพื่อเก็บเข้าคลังกลางเมื่อเข้าสู่ระบบและมีสิทธิ์ ส่วน PDF และ JSON สามารถเก็บสำรองได้</p><div class="qb-grid">'+field('qb-company','ชื่อบริษัท','OHO PRODUCTION CO. CO., LTD.')+field('qb-companytax','เลขประจำตัวผู้เสียภาษี','0215569015289','inputmode="numeric" maxlength="13"')+field('qb-address','ที่อยู่บริษัท','20/29 หมู่ที่ 3 ตำบลทับมา อำเภอเมืองระยอง จังหวัดระยอง 21000')+field('qb-phone','โทรศัพท์','092-4719772')+field('qb-number','เลขที่เอกสาร','','placeholder="'+type[2]+'-YYYYMMDD-001"')+field('qb-date','วันที่',date,'type="date"')+field('qb-client','นามลูกค้า')+field('qb-project','ชื่องาน / โปรเจกต์')+field('qb-eventdate','วันที่จัดงาน','','type="date"')+field('qb-venue','สถานที่จัดงาน')+field('qb-clientaddress','ที่อยู่ลูกค้า')+field('qb-clienttax','เลขประจำตัวผู้เสียภาษีลูกค้า','','inputmode="numeric" maxlength="13"')+field('qb-branch','สำนักงานใหญ่ / สาขา','สำนักงานใหญ่')+field('qb-ref','เลขเอกสารอ้างอิง')+field('qb-due','กำหนดชำระ / วันรับเงิน','','type="date"')+field('qb-bank','ข้อมูลบัญชีรับเงิน (กรอกเอง)')+'</div><div class="qb-grid"><label>โลโก้บริษัท (รูปภาพ)<input id="qb-logo" type="file" accept="image/png,image/jpeg,image/webp"></label><label>ตราประทับที่ได้รับอนุญาต (รูปภาพ)<input id="qb-stamp" type="file" accept="image/png,image/jpeg,image/webp"></label></div><datalist id="qb-catalog">'+(kind==='quote'?quoteCatalog:catalog).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id="qb-items"></div><div class="qb-actions"><button type="button" id="qb-add">+ เพิ่มรายการ</button><button type="button" id="qb-sample">ตัวอย่างรายการอุปกรณ์</button></div><div class="qb-grid">'+field('qb-discount','ส่วนลด (บาท)','0','type="number" min="0" step=".01"')+'<label>ภาษีมูลค่าเพิ่ม VAT (บวก)<select id="qb-vat"><option value="0">ไม่คิด VAT</option><option value="7">7% (เมื่อจด VAT แล้ว)</option></select></label><label>ภาษีหัก ณ ที่จ่าย (หักจากยอดก่อน VAT)<select id="qb-wht"><option value="0">ไม่หัก</option><option value="3">3% ทุกบรรทัด (กรณีใช้ได้)</option><option value="5">5% ทุกบรรทัด (กรณีใช้ได้)</option><option value="7">7% (เฉพาะเมื่อยืนยันว่าใช้ได้)</option><option value="line">แยกตามรายการ</option></select></label>'+field('qb-note','หมายเหตุ / เงื่อนไข')+'</div><label class="qb-check"><input type="checkbox" id="qb-registered">ยืนยันว่าบริษัทจด VAT และมีสิทธิออกใบกำกับภาษี</label><label class="qb-check"><input type="checkbox" id="qb-paid">ยืนยันได้รับเงินจริงแล้ว (สำหรับใบเสร็จ)</label><label class="qb-check"><input type="checkbox" id="qb-authorized">ยืนยันสิทธิใช้ตราประทับและอนุมัติเอกสาร</label><div id="qb-live-total" class="qb-live-total" aria-live="polite"></div><p class="qb-tax-note">VAT 7% และหัก ณ ที่จ่ายเป็นคนละภาษี เลือกอัตราหักตามประเภทงานจริง ไม่ใช้ 7% เป็นค่าเริ่มต้น</p><label class="qb-check" id="qb-wht7-label" hidden><input type="checkbox" id="qb-wht7-confirm">ยืนยันว่าตรวจสอบอัตราหัก 7% สำหรับรายการนี้แล้ว</label><div class="qb-actions"><button id="qb-print" type="button">พิมพ์ / บันทึก PDF</button><button id="qb-json" type="button">บันทึกข้อมูลเอกสาร JSON</button><label>เปิดข้อมูล JSON<input id="qb-load" type="file" accept="application/json"></label><a class="qb-drive" href="https://drive.google.com/" target="_blank" rel="noopener">เปิด Google Drive เพื่ออัปโหลด PDF</a></div><p id="qb-status" role="status"></p></div><article id="qb-paper" class="qb-paper"></article>';
 if(kind==='quote'){const style=document.createElement('style');style.textContent='.qb-catalog-cell{min-width:0;display:grid;gap:6px}.qb-catalog-cell select{max-width:100%}@media(max-width:680px){.qb-row>.qb-catalog-cell{grid-column:1/-1}}';document.head.append(style);}
 const items=$('qb-items'), paper=$('qb-paper'), ids=['company','companytax','address','phone','number','date','client','project','eventdate','venue','clientaddress','clienttax','branch','ref','due','bank','discount','vat','wht','note'];
 let logo='/hill-assets/oho-production-logo.svg',stamp='';
@@ -165,13 +165,13 @@ try{
   }
 }catch{msg('ไม่สามารถเปิดข้อมูลต่อเนื่องได้ กรุณานำเข้า JSON');}
 
-if(kind==='quote'){
+{
  const quoteHistoryEndpoint='/api/business/document';
- const stages={draft:'ฉบับร่าง / Draft',sent:'ส่งใบเสนอราคาแล้ว / Sent',accepted:'ลูกค้าอนุมัติ / Accepted',awaiting_invoice:'รอออกใบแจ้งหนี้ / Awaiting invoice',invoiced:'ออกใบแจ้งหนี้แล้ว / Invoiced',awaiting_payment:'รอชำระเงิน / Awaiting payment',paid:'ชำระแล้ว (ยืนยันเอง) / Paid',declined:'ลูกค้าไม่อนุมัติ / Declined',cancelled:'ยกเลิก / Cancelled'};
+ const stages=kind==='quote'?{draft:'ฉบับร่าง / Draft',sent:'ส่งใบเสนอราคาแล้ว / Sent',accepted:'ลูกค้าอนุมัติ / Accepted',awaiting_invoice:'รอออกใบแจ้งหนี้ / Awaiting invoice',invoiced:'ออกใบแจ้งหนี้แล้ว / Invoiced',awaiting_payment:'รอชำระเงิน / Awaiting payment',paid:'ชำระแล้ว (ยืนยันเอง) / Paid',declined:'ลูกค้าไม่อนุมัติ / Declined',cancelled:'ยกเลิก / Cancelled'}:kind==='receipt'?{draft:'ฉบับร่าง / Draft',paid:'รับเงินแล้ว (ยืนยันเอง) / Paid',sent:'ส่งเอกสารแล้ว / Sent',cancelled:'ยกเลิก / Cancelled'}:{draft:'ฉบับร่าง / Draft',sent:'ส่งเอกสารแล้ว / Sent',awaiting_payment:'รอชำระเงิน / Awaiting payment',paid:'ชำระแล้ว (ยืนยันเอง) / Paid',cancelled:'ยกเลิก / Cancelled'};
  let activeId=null,activeVersion=0,busy=false,records=[],nextCursor='';
  const panel=document.createElement('section');
  panel.className='qb-history';
- panel.innerHTML='<h2>ประวัติใบเสนอราคา / Quotation History</h2><p>บันทึกข้อมูลบนระบบบัญชีที่เข้าสู่ระบบแล้ว (เฉพาะเจ้าของในรุ่นทดสอบ) • สถานะเป็นข้อมูลติดตามที่ผู้ใช้ยืนยันเอง ไม่ใช่การลงบัญชีหรือออกเอกสารภาษีอัตโนมัติ • ไม่รวมรูปโลโก้และตราประทับที่อัปโหลด</p><div class="qb-actions"><label>สถานะงาน<select id="qb-track">'+Object.entries(stages).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><button type="button" id="qb-cloud-save">บันทึกใบเสนอราคา</button><button type="button" id="qb-history-refresh">โหลดประวัติ</button><button type="button" id="qb-history-new">สร้างใบใหม่</button></div><p id="qb-history-message" role="status" aria-live="polite"></p><label>ค้นหาในรายการที่โหลดแล้ว<input id="qb-history-search" placeholder="เลขที่ / ลูกค้า / ชื่องาน"></label><div id="qb-history-list"></div><button type="button" id="qb-history-more" hidden>โหลดเพิ่มเติม</button>';
+ panel.innerHTML='<h2>ประวัติ'+type[0]+' / Document History</h2><p>บันทึกข้อมูลบนระบบบัญชีที่เข้าสู่ระบบแล้ว (เฉพาะเจ้าของในรุ่นทดสอบ) • สถานะเป็นข้อมูลติดตามที่ผู้ใช้ยืนยันเอง ไม่ใช่การลงบัญชีหรือออกเอกสารภาษีอัตโนมัติ • ไม่รวมรูปโลโก้และตราประทับที่อัปโหลด</p><div class="qb-actions"><label>สถานะงาน<select id="qb-track">'+Object.entries(stages).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><button type="button" id="qb-cloud-save">บันทึก'+type[0]+'</button><button type="button" id="qb-history-refresh">โหลดประวัติ</button><button type="button" id="qb-history-new">สร้างใบใหม่</button></div><p id="qb-history-message" role="status" aria-live="polite"></p><label>ค้นหาในรายการที่โหลดแล้ว<input id="qb-history-search" placeholder="เลขที่ / ลูกค้า / ชื่องาน"></label><div id="qb-history-list"></div><button type="button" id="qb-history-more" hidden>โหลดเพิ่มเติม</button>';
  $('qb-status').before(panel);
  const hmsg=x=>$('qb-history-message').textContent=x;
  async function api(url,options={}){
@@ -193,23 +193,23 @@ if(kind==='quote'){
    const open=document.createElement('button');open.type='button';open.textContent='เปิด / แก้ไข';open.onclick=()=>openRecord(r.id);
    const wrap=document.createElement('div');wrap.className='qb-actions';wrap.append(open);entry.append(title,detail,wrap);list.append(entry);
   }
-  if(!filtered.length)list.textContent='ไม่พบใบเสนอราคาในรายการที่โหลด';
+  if(!filtered.length)list.textContent='ไม่พบเอกสารในรายการที่โหลด';
   $('qb-history-more').hidden=!nextCursor;
  }
  async function loadHistory(more=false){
   try{
    const result=await api(quoteHistoryEndpoint+(more&&nextCursor?'?after='+encodeURIComponent(nextCursor):''));
    if(!Array.isArray(result.records))throw Error('รูปแบบข้อมูลไม่ถูกต้อง');
-   const found=result.records.filter(r=>r.payload?.kind==='quote'&&r.payload.status==='draft');
+   const found=result.records.filter(r=>r.payload?.kind===kind&&r.payload.status==='draft');
    records=(more?records.concat(found):found).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)));
    nextCursor=result.next||'';drawHistory();hmsg('โหลดประวัติแล้ว '+records.length+' ใบ');
   }catch(e){hmsg(e.message);}
  }
- async function openRecord(id){
-  if(!confirm('เปิดเอกสารที่บันทึกแล้ว? ข้อมูลบนฟอร์มที่ยังไม่ได้บันทึกจะถูกแทนที่'))return;
+ async function openRecord(id,fromArchive=false){
+  if(!fromArchive&&!confirm('เปิดเอกสารที่บันทึกแล้ว? ข้อมูลบนฟอร์มที่ยังไม่ได้บันทึกจะถูกแทนที่'))return;
   try{
    const r=await api(quoteHistoryEndpoint+'/'+encodeURIComponent(id)),p=r.payload;
-   if(p?.kind!=='quote'||!Array.isArray(p.rows)||p.rows.length>200)throw Error('ข้อมูลเอกสารไม่ถูกต้อง');
+   if(p?.kind!==kind||!Array.isArray(p.rows)||p.rows.length>200)throw Error('ข้อมูลเอกสารไม่ถูกต้อง');
    ids.forEach(k=>{if(Object.hasOwn(p.fields||{},k))$('qb-'+k).value=String(p.fields[k]);});
    items.replaceChildren();p.rows.forEach(row);activeId=r.id;activeVersion=r.version;
    $('qb-track').value=Object.hasOwn(stages,p.tracking)?p.tracking:'draft';
@@ -227,12 +227,12 @@ if(kind==='quote'){
   try{
    const bytes=new TextEncoder().encode(fields.number.normalize('NFKC').trim().toLowerCase());
    const digest=await crypto.subtle.digest('SHA-256',bytes);
-   const id='quote-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+   const id=kind+'-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
    if(activeId&&activeId!==id)throw Error('เลขที่เอกสารเปลี่ยน กรุณากดสร้างใบใหม่เพื่อไม่ให้ทับฉบับเดิม');
    const total=calculate(rows,fields.discount,fields.vat,fields.wht).total;
-   const result=await api(quoteHistoryEndpoint+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:activeId===id?activeVersion:0,payload:{kind:'quote',status:'draft',tracking,fields,rows,total}})});
+   const result=await api(quoteHistoryEndpoint+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:activeId===id?activeVersion:0,payload:{kind,status:'draft',tracking,fields,rows,total}})});
    if(result.id!==id||!Number.isInteger(result.version))throw Error('ไม่สามารถยืนยันการบันทึกได้');
-   activeId=id;activeVersion=result.version;await loadHistory();hmsg('บันทึกใบเสนอราคาลงฐานข้อมูลแล้ว');
+   activeId=id;activeVersion=result.version;await loadHistory();hmsg('บันทึก'+type[0]+'ลงฐานข้อมูลแล้ว');
   }catch(e){hmsg(e.message);}finally{busy=false;$('qb-cloud-save').disabled=false;}
  };
  $('qb-history-refresh').onclick=()=>loadHistory();
@@ -241,6 +241,7 @@ if(kind==='quote'){
  $('qb-history-new').onclick=()=>{if(confirm('สร้างใบใหม่? ข้อมูลที่ยังไม่ได้บันทึกจะหายไป'))location.reload();};
  // No automatic write: private data goes to the authenticated endpoint only on Save.
  loadHistory();
+ const archiveId=new URLSearchParams(location.search).get('record');if(archiveId&&/^[a-zA-Z0-9_-]{1,100}$/.test(archiveId))openRecord(archiveId,true);
 }
 
 render();
