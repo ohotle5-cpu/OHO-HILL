@@ -50,3 +50,31 @@
   body[data-room="quote"] #qb-paper .qb-footer>div { min-width:0; min-height:18mm; padding:1.5mm; }
   body[data-room="quote"] #qb-paper .qb-stamp { max-width:100%; max-height:16mm; }
 }
+
+/* Print only the quotation paper, including in the standard editor.
+   Keep the ancestor chain in normal flow so long quotes can paginate. */
+@media print {
+  body[data-room="quote"] > :not(main#main),
+  body[data-room="quote"] > main#main > :not(#workspace),
+  body[data-room="quote"] #workspace > :not(#oho-document-editor),
+  body[data-room="quote"] #oho-document-editor > :not(#qb-paper) {
+    display:none!important;
+  }
+  body[data-room="quote"] > main#main,
+  body[data-room="quote"] #workspace,
+  body[data-room="quote"] #oho-document-editor {
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+    border:0!important;
+    box-shadow:none!important;
+    background:transparent!important;
+  }
+  body[data-room="quote"] #qb-paper {
+    display:block!important;
+    position:static!important;
+    min-height:0!important;
+    box-shadow:none!important;
+  }
+}
