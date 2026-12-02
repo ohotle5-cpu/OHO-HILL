@@ -1,6 +1,6 @@
 import { publicProduction } from './public-production.mjs';
 import { jwtVerify, createRemoteJWKSet } from 'jose';
-import { business } from './business.mjs';
+import { business, canShareSalesDocuments } from './business.mjs';
 
 const headers = {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,7 +40,7 @@ function accountBody(identity,u){
   const top=''+ohoBrand('account')+'<article><p>บัญชี Google: '+esc(identity.email)+'</p><p>สถานะ: '+esc(u?.status==='active'?'อนุมัติแล้ว':u?.status==='pending'?'รออนุมัติ':u?.status==='revoked'?'ระงับสิทธิ์':'ยังไม่ลงทะเบียน')+'</p></article>';
   return top+'<p><a href="/cdn-cgi/access/logout">ออกจากระบบ</a></p>';
 }
-function signedInHeader(response,who,user,homepage) {
+function signedInHeader(response,who,user,homepage,env) {
   const email=esc(who.email);
   const gear=user?.role==='owner'&&user.status==='active'?'<a class="oho-session-gear" href="/account#staff-management" aria-label="ตั้งค่าและจัดการพนักงาน" title="ตั้งค่าและจัดการพนักงาน"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.7V9.6L4.2 7.9 5.9 5l2.3.8 1.6-.9z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></a>':'';
   const profile='<nav class="oho-session" aria-label="บัญชีที่เข้าสู่ระบบ"><a class="oho-session-profile" href="/account"><span>ล็อกอินแล้ว</span><strong>'+email+'</strong></a><a class="oho-session-logout" href="/cdn-cgi/access/logout">ออกจากระบบ</a>'+gear+'</nav>';
@@ -51,8 +51,11 @@ function signedInHeader(response,who,user,homepage) {
     .on('a[href="/"]',{element(e){e.setAttribute('href','/hill/');}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
     .on('head',{element(e){e.append(baseBranding,{html:true});}});
+  if(canShareSalesDocuments(env,user,who.email)){
+    transform.on('body',{element(e){e.setAttribute('data-oho-shared-sales','true');}});
+  }
   // The archive is private; the icon is inserted only after authentication.
-  if(user?.status==='active'&&user.role==='owner'){
+  if((user?.status==='active'&&user.role==='owner')||canShareSalesDocuments(env,user,who.email)){
     transform.on('head',{element(e){e.append('<style>.oho-archive-link{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:44px;padding:0 10px;border:1px solid var(--line,#9ba9a3);border-radius:10px;text-decoration:none;color:inherit;font-size:13px;white-space:nowrap}.oho-archive-link svg{width:21px;height:21px;flex:none}@media(max-width:460px){.oho-archive-link span{display:none}}@media print{.oho-archive-link{display:none!important}}</style>',{html:true});}})
       .on('header.site-head .bar',{element(e){e.append('<a class="oho-archive-link" href="/documents/" aria-label="ค้นหาคลังเอกสาร" title="ค้นหาคลังเอกสาร"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>คลังเอกสาร</span></a>',{html:true});}});
   }
@@ -81,7 +84,7 @@ async function handle(request,env){
     const complete=expected.every(name=>results.some(r=>r.name===name));
     return new Response(JSON.stringify({database:complete?'ready':'incomplete',tables:results.length,expected:expected.length}),{status:complete?200:503,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
-  if(path.startsWith('/api/business/'))return business(request,env,u);
+  if(path.startsWith('/api/business/'))return business(request,env,u,who.email);
   if(request.method==='POST'){
     if(!sameOrigin(request,url))return page('คำขอไม่ถูกต้อง','',403);
     if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get('Content-Type')||''))return page('คำขอไม่ถูกต้อง','',415);
@@ -153,7 +156,7 @@ async function handle(request,env){
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
   if(request.method==='GET'&&response.ok&&/^text\/html\b/i.test(safe.get('Content-Type')||'')){
-    return signedInHeader(output,who,u,hillHome);
+    return signedInHeader(output,who,u,hillHome,env);
   }
   return output;
 }
