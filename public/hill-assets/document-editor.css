@@ -84,6 +84,17 @@
   body[data-room="quote"] #qb-paper .qb-title { margin:4mm auto; width:42%; border-radius:1.5mm; }
   body[data-room="quote"] #qb-paper .qb-meta>div:last-child { text-align:right; }
   body[data-room="quote"] #qb-paper th { background:#8e370b!important; color:#fff!important; }
+  body[data-room="quote"] #qb-paper .qb-stamp { width:auto; max-width:100%; max-height:17mm; margin:1mm auto; }
   body[data-room="quote"] #qb-paper .qb-summary { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); }
   body[data-room="quote"] #qb-paper .qb-footer>div { min-height:20mm; }
+}
+
+@media print {
+  body[data-room="quote"] #qb-paper .qb-logo { width:32mm; max-height:22mm; }
+  body[data-room="quote"] #qb-paper .qb-title { margin:6mm auto 4mm; }
+  body[data-room="quote"] #qb-paper td, body[data-room="quote"] #qb-paper th {
+    font-size:9.5pt; line-height:1.2; padding:.65mm 1mm;
+  }
+  body[data-room="quote"] #qb-paper .qb-summary { grid-template-columns:minmax(0, 2.2fr) minmax(0, 1fr); font-size:9pt; }
+  body[data-room="quote"] #qb-paper .qb-footer { grid-template-columns:minmax(0, 1.6fr) minmax(0, 1.8fr) minmax(0, 1fr); font-size:9pt; }
 }
