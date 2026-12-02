@@ -19,6 +19,26 @@ export async function business(request,env,user){
  if(!kinds.has(kind))return json({error:'invalid kind'},400);
  if(request.method==='GET'){
   if(id){const record=await env.DB.prepare('SELECT id,payload,version,updated_at FROM business_records WHERE workspace_id=? AND kind=? AND id=?').bind(workspace,kind,id).first();return record?json({...record,payload:JSON.parse(record.payload)}):json({error:'not found'},404);}
+  // Archive searches across all document types, never outside the current owner's workspace.
+  if(kind==='document'&&url.searchParams.get('archive')==='1'){
+   const types=['quote','invoice','billing','receipt','tax','withholding'];
+   const type=url.searchParams.get('type')||'',q=(url.searchParams.get('q')||'').trim(),state=url.searchParams.get('state')||'';
+   const offset=Number(url.searchParams.get('offset')||0);
+   if((type&&!types.includes(type))||q.length>200||state.length>50||!Number.isSafeInteger(offset)||offset<0||offset>100000)return json({error:'invalid filter'},400);
+   const where=["workspace_id=?","kind='document'","json_extract(payload,'$.kind') IN ('quote','invoice','billing','receipt','tax','withholding')"],args=[workspace];
+   if(type){where.push("json_extract(payload,'$.kind')=?");args.push(type);}
+   if(q){where.push("instr(lower(coalesce(json_extract(payload,'$.fields.number'),'')||' '||coalesce(json_extract(payload,'$.fields.client'),'')||' '||coalesce(json_extract(payload,'$.fields.project'),'')||' '||coalesce(json_extract(payload,'$.fields.reference'),'')||' '||coalesce(json_extract(payload,'$.fields.payee'),'')||' '||coalesce(json_extract(payload,'$.fields.serial'),'')||' '||coalesce(json_extract(payload,'$.fields.ref'),'')),lower(?))>0");args.push(q);}
+   if(state){
+    if(state==='remitted')where.push("json_extract(payload,'$.fields.remittance')='remitted'");
+    else if(state==='awaiting_remittance')where.push("json_extract(payload,'$.kind')='withholding' AND json_extract(payload,'$.fields.remittance')='pending'");
+    else if(state==='awaiting_disbursement')where.push("json_extract(payload,'$.kind')='withholding' AND json_extract(payload,'$.fields.payment')='pending'");
+    else if(state==='paid')where.push("(json_extract(payload,'$.tracking')='paid' OR json_extract(payload,'$.fields.payment')='paid')");
+    else {where.push("coalesce(json_extract(payload,'$.tracking'),json_extract(payload,'$.status'))=?");args.push(state);}
+   }
+   const {results}=await env.DB.prepare("SELECT id,payload,version,updated_at FROM business_records WHERE "+where.join(' AND ')+" ORDER BY updated_at DESC,id DESC LIMIT 51 OFFSET ?").bind(...args,offset).all();
+   const rows=results.slice(0,50).map(r=>{const p=JSON.parse(r.payload),f=p.fields||{};return {id:r.id,kind:p.kind,number:f.number||f.serial||f.reference||'',name:f.client||f.payee||'',project:f.project||'',ref:f.ref||f.reference||'',date:f.date||f.paymentDate||'',tracking:p.tracking||p.status,payment:f.payment||'',remittance:f.remittance||'',total:p.kind==='withholding'?p.amounts?.net:p.total,updated_at:r.updated_at};});
+   return json({records:rows,next:results.length>50?offset+50:null});
+  }
   const after=url.searchParams.get('after')||'';
   if(after&&!validId(after))return json({error:'invalid cursor'},400);
   const {results}=await env.DB.prepare('SELECT id,payload,version,updated_at FROM business_records WHERE workspace_id=? AND kind=? AND id>? ORDER BY id LIMIT 51').bind(workspace,kind,after).all();
