@@ -20,10 +20,10 @@ const calc=p=>{const gross=Math.round(Number(p.gross)*100),bp=Math.round(Number(
 const labels={pending:'รอดำเนินการ',paid:'จ่ายแล้ว',remitted:'นำส่งแล้ว'};
 let active=null,version=0,records=[],cursor='',busy=false,ready=false;
 function totals(){const a=calc(fields());for(const k of ['gross','tax','net'])$('wht-'+k).textContent=money(Number.isFinite(a[k])?a[k]:0);}
-function validate(){if(!ready||!f.reportValidity())return null;const p=fields(),a=calc(p);
+function validate(){if(!ready||!f.reportValidity())return null;const p=fields();p.gross=Number(p.gross).toFixed(2);p.rate=Number(p.rate).toFixed(2);const a=calc(p);
 if(!p.reference.trim()||!p.payer.trim()||!p.payee.trim()||!p.project.trim()||!p.description.trim()||!p.payerAddress.trim()||!p.payeeAddress.trim()||!Number.isSafeInteger(a.gross)||a.gross<=0||!Number.isSafeInteger(a.tax)||a.tax<0||a.tax>a.gross){msg('กรุณากรอกข้อมูลให้ครบและตรวจยอดเงิน');return null;}
-if(p.payment==='paid'&&p.paymentDate>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())){msg('วันที่จ่ายจริงต้องไม่เป็นอนาคต');return null;}
-if(p.remittance==='remitted'&&(p.payment!=='paid'||!p.remitRef.trim()||!p.remitDate||p.remitDate<p.paymentDate)){msg('ต้องยืนยันการจ่ายจริงและระบุหลักฐาน/วันที่นำส่ง');return null;}
+if(p.payment==='paid'&&p.paymentDate>new Date(Date.now()+7*3600000).toISOString().slice(0,10)){msg('วันที่จ่ายจริงต้องไม่เป็นอนาคต');return null;}
+if(p.remittance==='remitted'&&(p.payment!=='paid'||!p.remitRef.trim()||!p.remitDate||p.remitDate<p.paymentDate||p.remitDate>new Date(Date.now()+7*3600000).toISOString().slice(0,10))){msg('ต้องยืนยันการจ่ายจริงและระบุหลักฐาน/วันที่นำส่ง');return null;}
 return {kind:'withholding',status:'draft',fields:p,amounts:a};}
 async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opts});if(!r.ok||!/^application\/json\b/i.test(r.headers.get('content-type')||''))throw Error(r.status===409?'เลขอ้างอิงซ้ำหรือมีการแก้ไขจากอีกเครื่อง กรุณาโหลดประวัติล่าสุด':r.status===403||r.status===401?'บัญชีนี้ยังไม่มีสิทธิ์เข้าฐานข้อมูล':'ไม่สามารถเชื่อมฐานข้อมูลกลางได้ ('+r.status+')');return r.json();}
 function element(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;}
