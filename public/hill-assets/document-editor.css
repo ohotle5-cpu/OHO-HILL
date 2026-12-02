@@ -2,14 +2,14 @@
 @media print{body *{visibility:visible}.site-head,.skip,.crumb,.hero,.privacy,.next,body>footer,.qb-controls{display:none!important}main.shell,#workspace,#oho-document-editor{display:block!important;position:static!important;opacity:1!important;transform:none!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important}#qb-paper{position:static!important;width:100%!important;overflow:visible!important}#qb-paper .qb-head,#qb-paper .qb-meta{break-inside:avoid}}
 .qb-live-total{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px;border:1px solid #d6d9d3;border-radius:12px;background:#f4f7f4}.qb-live-total span{display:flex;flex-direction:column;gap:4px;font-size:14px}.qb-live-total strong{grid-column:1/-1;font-size:24px}.qb-tax-note{font-size:13px;color:#6d4b21}.qb-controls [hidden]{display:none!important}.qb-project{margin-bottom:12px}.qb-controls input,.qb-controls select,.qb-actions button{min-height:44px}@media(max-width:680px){.qb-controls input,.qb-controls select{font-size:16px}.qb-live-total{grid-template-columns:1fr}.qb-live-total span{flex-direction:row;justify-content:space-between}}
 
-/* Quotation A4 print layout: use a readable Excel-style font at 14pt. */
+/* Customer-facing A4 typography, aligned to the signed OHO quotation reference. */
 @media print {
   body[data-room="quote"] { margin:0!important; padding:0!important; min-width:0!important; }
   body[data-room="quote"] #qb-paper {
     box-sizing:border-box; width:100%!important; max-width:192mm!important;
     margin:0 auto!important; padding:0!important; border:0!important;
     font-family:Aptos,Calibri,"Leelawadee UI",Tahoma,"Noto Sans Thai",Arial,sans-serif;
-    font-size:14pt; line-height:1.2; letter-spacing:normal;
+    font-size:10.5pt; line-height:1.2; letter-spacing:normal;
     overflow:visible!important; overflow-wrap:anywhere;
     color:#111!important; background:#fff!important;
   }
@@ -17,10 +17,10 @@
   body[data-room="quote"] #qb-paper .qb-head { gap:3mm; align-items:center; break-inside:avoid; }
   body[data-room="quote"] #qb-paper .qb-head>div { flex:1; min-width:0; }
   body[data-room="quote"] #qb-paper .qb-logo { width:26mm; max-height:19mm; flex-shrink:0; }
-  body[data-room="quote"] #qb-paper .qb-head h2 { font-size:18pt; line-height:1.15; margin:0; letter-spacing:normal; }
+  body[data-room="quote"] #qb-paper .qb-head h2 { font-size:14pt; line-height:1.15; margin:0; letter-spacing:normal; }
   body[data-room="quote"] #qb-paper .qb-head p { margin:0.7mm 0; }
-  body[data-room="quote"] #qb-paper .qb-title { font-size:18pt; line-height:1.1; margin:3mm auto; padding:1.5mm; break-inside:avoid; }
-  body[data-room="quote"] #qb-paper .qb-title small { font-size:12pt; }
+  body[data-room="quote"] #qb-paper .qb-title { font-size:14pt; line-height:1.1; margin:3mm auto; padding:1.5mm; break-inside:avoid; }
+  body[data-room="quote"] #qb-paper .qb-title small { font-size:10pt; }
   body[data-room="quote"] #qb-paper .qb-meta { display:flex; gap:3mm; margin-bottom:2mm; break-inside:avoid; }
   body[data-room="quote"] #qb-paper .qb-meta>div { flex:1; min-width:0; }
   body[data-room="quote"] #qb-paper .qb-project { margin-bottom:2mm; break-inside:avoid; }
@@ -29,7 +29,7 @@
   body[data-room="quote"] #qb-paper tbody { display:table-row-group; }
   body[data-room="quote"] #qb-paper tr { break-inside:avoid; page-break-inside:avoid; }
   body[data-room="quote"] #qb-paper th, body[data-room="quote"] #qb-paper td {
-    font-size:14pt; line-height:1.2; padding:1.1mm 1mm;
+    font-size:10.5pt; line-height:1.2; padding:1.1mm 1mm;
     white-space:normal; overflow-wrap:anywhere; vertical-align:top;
     font-variant-numeric:tabular-nums;
   }
@@ -77,4 +77,13 @@
     min-height:0!important;
     box-shadow:none!important;
   }
+}
+
+@media print {
+  body[data-room="quote"] #qb-paper .qb-head p { font-size:9pt; line-height:1.2; }
+  body[data-room="quote"] #qb-paper .qb-title { margin:4mm auto; width:42%; border-radius:1.5mm; }
+  body[data-room="quote"] #qb-paper .qb-meta>div:last-child { text-align:right; }
+  body[data-room="quote"] #qb-paper th { background:#8e370b!important; color:#fff!important; }
+  body[data-room="quote"] #qb-paper .qb-summary { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); }
+  body[data-room="quote"] #qb-paper .qb-footer>div { min-height:20mm; }
 }
