@@ -146,7 +146,9 @@ async function handle(request,env){
   }
   if(!u||u.status!=='active'||!['owner','accounting'].includes(u.role))return redirect('/account');
   // Existing UI is still local-only; the authenticated API is available separately.
-  const assetRequest=hillHome?new Request(new URL('/index.html',url.origin),request):request;
+  // Fetch the canonical root asset internally: /index.html redirects to / under auto-trailing-slash.
+  // This runs only after identity and role checks; the public Worker root remains unchanged.
+  const assetRequest=hillHome?new Request(new URL('/',url.origin),request):request;
   const response=await env.ASSETS.fetch(assetRequest);
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
