@@ -8,9 +8,22 @@
 <title>Lampang Lit Up | หน้ากิจกรรม</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 65% 22%,#11463f 0%,transparent 55%),radial-gradient(ellipse at 15% 85%,#252856 0%,transparent 45%),#0a1224;color:#f5f7ff;font:16px/1.6 system-ui,sans-serif}main{width:min(100%,670px);padding:clamp(24px,7vw,60px);border-radius:28px;border:1px solid #82c5c552;background:#101b30e8;box-shadow:0 18px 52px #0006}.eyebrow{font-weight:700;color:#a0e8ce;letter-spacing:.09em;font-size:.8rem}h1{font-size:clamp(2.15rem,8vw,4rem);line-height:1.06;margin:.25em 0;color:#fff}h2{font-size:1.15rem;margin:0 0 .4em}p{margin:.45em 0;color:#d4dfef}.preview{margin-bottom:1rem;display:inline-block;border:1px solid #c7a569;border-radius:999px;padding:3px 11px;color:#ffe0a4;font-size:.8rem}.box{margin-top:26px;background:#1c2c42;border-radius:18px;padding:20px;border:1px solid #304b64}
+
+.aurora{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.aurora svg{width:100%;height:100%;min-height:100svh;display:block}.ribbon{transform-origin:50% 45%;transform-box:fill-box;animation:drift 16s ease-in-out infinite alternate;opacity:.85}.ribbon--blue{animation:drift-blue 21s ease-in-out infinite alternate;opacity:.58}.ribbon--glow{animation:breathe 12s ease-in-out infinite alternate}.aurora-fade{position:absolute;inset:0;background:linear-gradient(180deg,#070d1a33,transparent 32%,#080f1d90 100%)}main{position:relative;z-index:1} @keyframes drift{from{transform:translate(-7%,-6%) rotate(-5deg) scale(1.03)}to{transform:translate(7%,10%) rotate(5deg) scale(1.23)}} @keyframes drift-blue{from{transform:translate(8%,4%) rotate(3deg) scale(1.09)}to{transform:translate(-8%,-8%) rotate(-4deg) scale(1.19)}} @keyframes breathe{from{opacity:.25}to{opacity:.72}} @media(prefers-reduced-motion:reduce){.ribbon,.ribbon--blue,.ribbon--glow{animation:none}}
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="auroraGreen" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#37f0a5" stop-opacity="0"/><stop offset=".62" stop-color="#36ffb0" stop-opacity=".65"/><stop offset=".88" stop-color="#83ffb5" stop-opacity=".88"/><stop offset="1" stop-color="#25e9a8" stop-opacity=".12"/></linearGradient>
+<linearGradient id="auroraBlue" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#4b67fa" stop-opacity="0"/><stop offset=".72" stop-color="#6359ff" stop-opacity=".6"/><stop offset="1" stop-color="#08e6ff" stop-opacity=".24"/></linearGradient>
+<filter id="auroraSoft"><feGaussianBlur stdDeviation="16"/></filter><filter id="auroraWide"><feGaussianBlur stdDeviation="38"/></filter>
+</defs>
+<path class="ribbon ribbon--blue" filter="url(#auroraSoft)" fill="url(#auroraBlue)" d="M-210 285C160 54 458 488 801 296S1339 52 1810 175L1810 361C1370 179 1143 270 829 417S177 248-210 479Z"/>
+<path class="ribbon" filter="url(#auroraSoft)" fill="url(#auroraGreen)" d="M-210 514C215 524 434 241 757 278S1352 205 1810 43L1810 164C1300 307 1144 488 747 419S239 670-210 634Z"/>
+<path class="ribbon ribbon--glow" filter="url(#auroraWide)" fill="none" stroke="#40ffaf" stroke-width="28" d="M-210 599C211 620 418 366 745 385S1327 302 1810 127"/>
+</svg><div class="aurora-fade"></div></div>
+
 <main>
 <span class="preview">ตัวอย่างหน้าลูกค้า</span>
 <div class="eyebrow">การท่องเที่ยวแห่งประเทศไทย (ททท.)</div>
