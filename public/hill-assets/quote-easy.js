@@ -12,7 +12,7 @@
  '.quote-easy .qe-toolbar,.quote-easy .qe-files{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px auto;max-width:210mm}',
  '.quote-easy .qe-toolbar button,.quote-easy .qe-files button,.quote-easy .qe-toolbar a{background:#203c3d;color:white;border:0;border-radius:8px;padding:10px 14px;font:inherit;text-decoration:none;cursor:pointer;min-height:44px;box-sizing:border-box}',
  '.quote-easy .qe-toolbar button:disabled{opacity:.55;cursor:wait}',
- '.quote-easy .qe-sheet{box-sizing:border-box;width:100%;max-width:210mm;min-height:297mm;margin:0 auto;background:#fff;color:#172323;padding:10mm;border:1px solid #d6d9d3;box-shadow:0 8px 24px #0002;border-radius:3px;font:14px/1.4 Tahoma,Arial,sans-serif}',
+ '.quote-easy .qe-sheet{box-sizing:border-box;width:210mm;min-width:210mm;min-height:297mm;margin:0 auto;background:#fff;color:#172323;padding:10mm;border:1px solid #d6d9d3;box-shadow:0 8px 24px #0002;border-radius:3px;font:14px/1.4 Tahoma,Arial,sans-serif}',
  '.quote-easy .qe-sheet h2,.quote-easy .qe-sheet h3{margin:0 0 8px;color:#172323}',
  '.quote-easy .qe-head{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:start}',
  '.quote-easy .qe-logo,.quote-easy .qe-stamp{width:100%;max-height:80px;object-fit:contain}',
@@ -39,19 +39,19 @@
  '.quote-easy .qe-more{border:1px solid #d6d9d3;border-radius:8px;padding:10px;margin:12px auto;max-width:210mm;box-sizing:border-box;background:white;color:#172323}',
  '.quote-easy .qe-more summary{cursor:pointer;font-weight:600}',
  '.quote-easy #qb-status,.quote-easy #qb-history-message{overflow-wrap:anywhere}',
- '.quote-easy #qb-paper{display:none;box-sizing:border-box;max-width:210mm;min-height:297mm;margin:0 auto;padding:9mm}',
+ '.quote-easy #qb-paper{display:none;box-sizing:border-box;width:210mm;min-width:210mm;max-width:none;min-height:297mm;margin:0 auto;padding:9mm}',
  '.quote-easy.qe-preview #qb-paper{display:block}',
- '.quote-easy.qe-preview .qe-sheet{display:none}',
+ '.quote-easy.qe-preview .qe-edit-scroll,.quote-easy:not(.qe-preview) .qe-preview-scroll{display:none}',
  '.quote-easy #qb-paper .qb-title{border-color:#526061}',
  '.quote-easy #qb-paper th{background:#e9eeee;color:#172323}',
- '@media(max-width:760px){.quote-easy .qe-sheet{min-height:0;padding:14px}.quote-easy .qe-head{grid-template-columns:80px 1fr;gap:8px}.quote-easy .qe-grid{grid-template-columns:1fr}.quote-easy .qe-cols{display:none}.quote-easy .qb-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px;border:1px solid #d6d9d3;border-radius:6px}.quote-easy .qb-row .qb-catalog-cell{grid-column:1/-1}.quote-easy .qe-sheet input,.quote-easy .qe-sheet select{font-size:16px}.quote-easy #qb-paper{min-height:0;padding:8px}}',
- '@media print{.quote-easy .qe-intro,.quote-easy #oho-ai,.quote-easy .qe-toolbar,.quote-easy .qe-sheet,.quote-easy .qe-files,.quote-easy .qe-more,.quote-easy .qe-mode-link,.quote-easy .qb-controls{display:none!important}.quote-easy #qb-paper{display:block!important;min-height:0!important;margin:0 auto!important;padding:0!important;box-shadow:none!important}.quote-easy #qb-paper th{background:#e9eeee!important;color:#172323!important}}'
+ '.quote-easy .qe-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;padding-bottom:8px}',
+ '@media print{.quote-easy .qe-preview-scroll{display:block!important;overflow:visible!important}.quote-easy .qe-intro,.quote-easy #oho-ai,.quote-easy .qe-toolbar,.quote-easy .qe-sheet,.quote-easy .qe-files,.quote-easy .qe-more,.quote-easy .qe-mode-link,.quote-easy .qb-controls{display:none!important}.quote-easy #qb-paper{display:block!important;width:auto!important;min-width:0!important;min-height:0!important;margin:0 auto!important;padding:0!important;box-shadow:none!important}.quote-easy #qb-paper th{background:#e9eeee!important;color:#172323!important}}'
  ].join('\n');document.head.append(style);
  const originalChildren=[...controls.children];
  const label=id=>$(id)?.closest('label');
  const move=(target,ids)=>{for(const id of ids){const e=label(id);if(e)target.append(e);}};
  const button=(text,fn)=>{const b=node('button','',text);b.type='button';b.addEventListener('click',fn);return b;};
- const toolbar=node('div','qe-toolbar'),back=node('a','','← แบบเดิม');back.href='/quote/';
+ const toolbar=node('div','qe-toolbar'),back=node('a','','← แบบเดิม');back.href='/quote/';back.dataset.quoteMode='standard';const savedId=new URLSearchParams(location.search).get('record');if(savedId&&/^[a-zA-Z0-9_-]{1,100}$/.test(savedId))back.href='/quote/?record='+encodeURIComponent(savedId);
  const save=$('qb-cloud-save'),print=$('qb-print'),json=$('qb-json'),status=$('qb-status');
  save.textContent='บันทึกใบเสนอราคา';toolbar.append(back,save);
  const previewButton=button('ดูตัวอย่างก่อนพิมพ์',()=>{const on=document.body.classList.toggle('qe-preview');previewButton.textContent=on?'กลับไปแก้ไข':'ดูตัวอย่างก่อนพิมพ์';if(on)preview.scrollIntoView({block:'start'});});
@@ -76,10 +76,12 @@
  const history=node('details','qe-more');history.append(node('summary','','ประวัติ / สถานะเอกสาร / สร้างใบใหม่'),root.querySelector('.qb-history'));
  const onward=node('details','qe-more');onward.append(node('summary','','สร้างเอกสารต่อจากใบนี้'));const next=$('qb-next')?.closest('.qb-actions');if(next)onward.append(next);
  const feedback=$('qb-history-message');// Status stays visible after each save.
- controls.append(toolbar,sheet,files,status);
+ const scroller=node('div','qe-scroll qe-edit-scroll');scroller.append(sheet);
+ const previewScroller=node('div','qe-scroll qe-preview-scroll');preview.before(previewScroller);previewScroller.append(preview);
+ controls.append(toolbar,scroller,files,status);
  if(feedback)controls.append(feedback);
  controls.append(history);if(next)controls.append(onward);
- for(const e of originalChildren){if(e.parentNode===controls&&!([toolbar,sheet,files,status,history,onward,feedback].includes(e)))e.remove();}
+ for(const e of originalChildren){if(e.parentNode===controls&&!([toolbar,scroller,files,status,history,onward,feedback].includes(e)))e.remove();}
  // Keep the existing renderer, tax math, catalog, JSON import/export, optimistic-version save and archive loader.
  const sync=()=>{
    const printedRows=[...preview.querySelectorAll('tbody tr')];
@@ -90,7 +92,7 @@
  };
  new MutationObserver(sync).observe(preview,{childList:true,subtree:true});
  sync();
- const ai=$('oho-ai');if(ai)$('workspace')?.after(ai);
+ const ai=$('oho-ai');if(ai){$('workspace')?.after(ai);toolbar.append(button('🎙 ให้ AI ช่วยร่าง',()=>{ai.open=true;ai.scrollIntoView({block:'start'});$('oho-ai-mic')?.focus({preventScroll:true});}));}
  const heading=document.querySelector('.qe-intro h1');if(heading)heading.textContent='ใบเสนอราคาแบบเด็กน้อย';
  const description=document.querySelector('.qe-intro p');if(description)description.textContent='แตะช่องบนกระดาษ A4 เพื่อแก้ไข เพิ่มรายการ และบันทึกได้เลย';
  const link=document.querySelector('.qe-mode-link');if(link){link.hidden=true;link.style.display='none';}
