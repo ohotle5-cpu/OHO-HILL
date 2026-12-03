@@ -6,7 +6,7 @@ const DEMO=root.dataset.mode!=='live';
 const fields=['firstName','lastName','phone','email','organization','address'];
 const limits=[80,80,20,254,160,360];
 const thaiDigits='๐๑๒๓๔๕๖๗๘๙';
-const demoVouchers=['01','02','03','04','05','06'].map(code=>({kind:'image',code}));
+const demoVouchers=['01','02','03','04','05','06'].map((code,index)=>({kind:'image',code,image:'/tat/vouchers/hyundai-demo-'+(index+1)+'.svg'}));
 function normalizePhone(value){
  return value.replace(/[๐-๙]/g,ch=>String(thaiDigits.indexOf(ch))).replace(/[\s()-]/g,'').replace(/^(?:\+66|0066)(?=\d{9}$)/,'0');
 }
@@ -48,17 +48,17 @@ function render(vouchers){
  for(const v of vouchers){
   const card=document.createElement('div');card.className='voucher';
   const src=imagePath(v.kind==='qr'?v.qrImage:v.image);
-  if(src){const img=document.createElement('img');img.src=src;img.alt=v.kind==='qr'?'QR สำหรับใช้วอยเชอร์':'รูป Gift Voucher';card.append(img);}
+  if(src){const img=document.createElement('img');img.src=src;img.alt=DEMO?'Gift Voucher ตัวอย่าง '+v.code+' ใช้แลกไม่ได้':v.kind==='qr'?'QR สำหรับใช้วอยเชอร์':'รูป Gift Voucher';card.append(img);}
   else if(DEMO)voucherGraphic(card,v.code);
   else continue;
   group.append(card);
  }
 }
 const form=pick('registration'), submit=pick('submit'), back=pick('back');
-let busy=false;
+let busy=false, submissionKey=null, lastSubmission=null;
 pick('start').addEventListener('click',()=>show('register'));
 back.addEventListener('click',()=>{if(!busy){tell('');show('welcome');}});
-pick('restart').addEventListener('click',()=>{form.reset();pick('vouchers').replaceChildren();tell('');show('welcome');});
+pick('restart').addEventListener('click',()=>{form.reset();submissionKey=null;lastSubmission=null;pick('vouchers').replaceChildren();tell('');show('welcome');});
 form.addEventListener('submit',async event=>{
  event.preventDefault();
  if(busy)return;
@@ -68,7 +68,9 @@ form.addEventListener('submit',async event=>{
  try {
   let vouchers=demoVouchers;
   if(!DEMO){
-   const reply=await fetch(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(result.data)});
+   const body=JSON.stringify(result.data);
+   if(body!==lastSubmission){submissionKey=crypto.randomUUID();lastSubmission=body;}
+   const reply=await fetch(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':submissionKey},cache:'no-store',body});
    if(!reply.ok){tell('ยังรับวอยเชอร์ไม่ได้ กรุณาลองใหม่ในอีกสักครู่');return;}
    const data=await reply.json();
    vouchers=Array.isArray(data.vouchers)?data.vouchers.filter(v=>v&&(v.kind==='image'||v.kind==='qr')&&imagePath(v.kind==='qr'?v.qrImage:v.image)).slice(0,6):[];
