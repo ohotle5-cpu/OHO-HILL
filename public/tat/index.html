@@ -10,6 +10,9 @@
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 65% 22%,#11463f 0%,transparent 55%),radial-gradient(ellipse at 15% 85%,#252856 0%,transparent 45%),#0a1224;color:#f5f7ff;font:16px/1.6 system-ui,sans-serif}main{width:min(100%,670px);padding:clamp(24px,7vw,60px);border-radius:28px;border:1px solid #82c5c552;background:#101b30e8;box-shadow:0 18px 52px #0006}.eyebrow{font-weight:700;color:#a0e8ce;letter-spacing:.09em;font-size:.8rem}h1{font-size:clamp(2.15rem,8vw,4rem);line-height:1.06;margin:.25em 0;color:#fff}h2{font-size:1.15rem;margin:0 0 .4em}p{margin:.45em 0;color:#d4dfef}.preview{margin-bottom:1rem;display:inline-block;border:1px solid #c7a569;border-radius:999px;padding:3px 11px;color:#ffe0a4;font-size:.8rem}.box{margin-top:26px;background:#1c2c42;border-radius:18px;padding:20px;border:1px solid #304b64}
 
 .aurora{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.aurora svg{width:100%;height:100%;min-height:100svh;display:block}.ribbon{transform-origin:50% 45%;transform-box:fill-box;animation:drift 16s ease-in-out infinite alternate;opacity:.85}.ribbon--blue{animation:drift-blue 21s ease-in-out infinite alternate;opacity:.58}.ribbon--glow{animation:breathe 12s ease-in-out infinite alternate}.aurora-fade{position:absolute;inset:0;background:linear-gradient(180deg,#070d1a33,transparent 32%,#080f1d90 100%)}main{position:relative;z-index:1} @keyframes drift{from{transform:translate(-7%,-6%) rotate(-5deg) scale(1.03)}to{transform:translate(7%,10%) rotate(5deg) scale(1.23)}} @keyframes drift-blue{from{transform:translate(8%,4%) rotate(3deg) scale(1.09)}to{transform:translate(-8%,-8%) rotate(-4deg) scale(1.19)}} @keyframes breathe{from{opacity:.25}to{opacity:.72}} @media(prefers-reduced-motion:reduce){.ribbon,.ribbon--blue,.ribbon--glow{animation:none}}
+
+[hidden]{display:none!important}main{width:min(100%,760px);background:#101b30ee}.eyebrow{text-transform:uppercase}.step-label{margin:18px 0 14px;color:#b7c8da;font-size:.86rem}.lead{font-size:1.1rem;max-width:36ch}.button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:10px 20px;border:1px solid #bdf6df;border-radius:999px;font:inherit;font-weight:750;cursor:pointer;color:#09241e;background:#aef5d7;text-decoration:none}.button:hover{background:#d0ffec}.button.secondary{background:transparent;color:#e4f4f4;border-color:#7996a5}.row-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}label{display:grid;gap:5px;font-weight:650;color:#e8f0ff}input,textarea{color:#f5f7ff;background:#0d192a;border:1px solid #698498;border-radius:11px;padding:10px 12px;min-height:46px;width:100%;font:inherit}textarea{resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.span2{grid-column:1/-1}.hint{font-size:.85rem;color:#b8cde1}.error{color:#ffd3c4;font-weight:650}.vouchers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.voucher{position:relative;overflow:hidden;aspect-ratio:1.45;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;padding:8px;border-radius:14px;border:1px solid #9cb0cc;background:var(--voucher-bg);color:#fff;line-height:1.25}.voucher svg{width:24px;height:24px}.voucher em{font-style:normal;font-size:.67rem;opacity:.9}.voucher strong{font-size:.82rem}.voucher img{width:100%;height:100%;object-fit:contain}.voucher:nth-child(6n+1){--voucher-bg:linear-gradient(145deg,#123956,#264f70)}.voucher:nth-child(6n+2){--voucher-bg:linear-gradient(145deg,#135054,#283c54)}.voucher:nth-child(6n+3){--voucher-bg:linear-gradient(145deg,#362856,#493861)}.voucher:nth-child(6n+4){--voucher-bg:linear-gradient(145deg,#174943,#17404c)}.voucher:nth-child(6n+5){--voucher-bg:linear-gradient(145deg,#4b3557,#563658)}.voucher:nth-child(6n+6){--voucher-bg:linear-gradient(145deg,#253754,#414970)}:focus-visible{outline:3px solid #9ff6d2;outline-offset:3px}
+@media(max-width:540px){body{padding:14px}main{padding:23px 20px}.grid{grid-template-columns:1fr}.span2{grid-column:auto}.vouchers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -24,13 +27,41 @@
 <path class="ribbon ribbon--glow" filter="url(#auroraWide)" fill="none" stroke="#40ffaf" stroke-width="28" d="M-210 599C211 620 418 366 745 385S1327 302 1810 127"/>
 </svg><div class="aurora-fade"></div></div>
 
-<main>
-<span class="preview">ตัวอย่างหน้าลูกค้า</span>
+
+<main data-mode="demo" data-endpoint="/tat/api/registration">
+<span id="preview-label" class="preview">หน้าทดลอง · ไม่รับข้อมูลจริง</span>
 <div class="eyebrow">การท่องเที่ยวแห่งประเทศไทย (ททท.)</div>
 <h1>Lampang Lit Up</h1>
-<p>ลงทะเบียนและรับวอยเชอร์กิจกรรม</p>
-<section class="box" aria-labelledby="status"><h2 id="status">ยังไม่เปิดรับลงทะเบียน</h2>
-<p>หน้านี้ใช้ดูหน้าตาเท่านั้น ยังไม่เก็บข้อมูล ไม่แสดงข้อมูลลูกค้า และยังไม่มีการออกวอยเชอร์</p></section>
+<section id="welcome" aria-labelledby="welcome-title">
+<p class="step-label">ขั้นที่ 1 จาก 3</p><h2 id="welcome-title" tabindex="-1">ลงทะเบียนเพื่อรับ Gift Voucher</h2>
+<p class="lead">กรอกข้อมูลและรับวอยเชอร์กิจกรรมในไม่กี่ขั้นตอน</p>
+<div class="row-buttons"><button class="button" type="button" id="start">ลงทะเบียนเพื่อรับ Gift Voucher</button></div>
+</section>
+<section id="register" aria-labelledby="register-title" hidden>
+<p class="step-label">ขั้นที่ 2 จาก 3</p><h2 id="register-title" tabindex="-1">ข้อมูลลงทะเบียน</h2>
+<p id="privacy-note" class="hint">สำหรับทดสอบเท่านั้น กรุณาใช้ข้อมูลสมมติ ข้อมูลไม่ถูกบันทึกหรือส่งออกจากหน้านี้</p>
+<form id="registration" method="post" aria-describedby="privacy-note">
+<div class="grid">
+<label>ชื่อ <input name="firstName" autocomplete="given-name" required maxlength="80"></label>
+<label>นามสกุล <input name="lastName" autocomplete="family-name" required maxlength="80"></label>
+<label>เบอร์โทรศัพท์ <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
+<label>อีเมล <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+<label class="span2">องค์กร (ถ้ามี) <input name="organization" autocomplete="organization" maxlength="160"></label>
+<label class="span2">ที่อยู่ (ไม่บังคับ) <textarea name="address" autocomplete="street-address" rows="2" maxlength="360"></textarea></label>
+</div>
+<p id="form-error" class="error" role="alert" hidden></p>
+<div class="row-buttons"><button class="button" type="submit" id="submit">รับ Gift Voucher</button><button class="button secondary" type="button" id="back">ย้อนกลับ</button></div>
+</form>
+</section>
+<section id="complete" aria-labelledby="complete-title" hidden>
+<p class="step-label">ขั้นที่ 3 จาก 3</p><h2 id="complete-title" tabindex="-1">Gift Voucher ของคุณ</h2>
+<p id="voucher-note">วอยเชอร์ตัวอย่าง 6 แบบ ยังไม่สามารถใช้แลกรางวัลได้</p>
+<div class="vouchers" id="vouchers" aria-label="วอยเชอร์"></div>
+<div class="row-buttons"><button class="button secondary" type="button" id="restart">กลับหน้าเริ่มต้น</button></div>
+</section>
+<noscript><p>โปรดเปิด JavaScript เพื่อใช้งานหน้าลงทะเบียน</p></noscript>
 </main>
+<script defer src="./registration.js"></script>
+
 </body>
 </html>
