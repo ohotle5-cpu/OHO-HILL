@@ -63,6 +63,20 @@ function signedInHeader(response,who,user,homepage) {
     .on('.site-head .bar',{element(e){e.append(profile,{html:true});}})
     .transform(response);
 }
+let loginCountReady;
+function prepareLoginCount(db){
+  if(!loginCountReady)loginCountReady=Promise.resolve().then(()=>db.prepare("CREATE TABLE IF NOT EXISTS staging_login_seen (account_hash TEXT PRIMARY KEY NOT NULL)").run()).catch(e=>{loginCountReady=undefined;throw e;});
+  return loginCountReady;
+}
+async function noteStagingSignIn(db,subject){
+  await prepareLoginCount(db);
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("oho-hill-staging-login:v1:"+subject));
+  const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+  await db.prepare("INSERT OR IGNORE INTO staging_login_seen (account_hash) VALUES (?)").bind(hash).run();
+}
+async function numberOfSignIns(db){
+  try{await prepareLoginCount(db);const row=await db.prepare("SELECT COUNT(*) AS total FROM staging_login_seen").first();const total=Number(row?.total);return Number.isSafeInteger(total)&&total>=0?total:null;}catch{return null;}
+}
 async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
   const hillHome=path==='/hill/'||path==='/hill/index.html';
@@ -73,6 +87,9 @@ async function handle(request,env){
   const who=await identity(request,env);
   if(!who)return page('ต้องเข้าสู่ระบบ','<p>กรุณาเข้าผ่านหน้า Google Sign-in ของ Cloudflare Access ที่กำหนดไว้สำหรับ OHO-HILL</p>',401);
   const u=await currentUser(env,who);
+  if(request.method==='GET'&&(hillHome||path==='/account'||path==='/account/')){
+    try{await noteStagingSignIn(env.DB,who.id);}catch{/* Statistics never prevent sign-in or registration. */}
+  }
   if(path==='/api/health'){
     if(request.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
     if(u?.role!=='owner'||u.status!=='active')return page('ไม่มีสิทธิ์','',403);
@@ -133,7 +150,8 @@ async function handle(request,env){
     if(u?.role==='owner'&&u.status==='active'){
       const {results}=await env.DB.prepare("SELECT id,email,role,status FROM members WHERE role!='owner' ORDER BY created_at DESC LIMIT 500").all();
       const counts=await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM members WHERE role!='owner'").first();
-      body+='<h2 id="staff-management">จัดการพนักงาน</h2><form method="get" action="/account#staff-management" style="margin:0 0 12px"><button type="submit">อัปเดตรายชื่อ</button></form><div class="account-summary"><div><strong>'+Number(counts?.total||0)+'</strong><span>บัญชีพนักงานทั้งหมด</span></div><div><strong>'+Number(counts?.pending||0)+'</strong><span>รออนุมัติ</span></div><div><strong>'+Number(counts?.active||0)+'</strong><span>อนุมัติแล้ว</span></div></div><p>นับจากบัญชีที่ลงทะเบียน ไม่ใช่จำนวนคนที่กำลังออนไลน์ · แสดงรายชื่อไม่เกิน 500 บัญชีล่าสุด</p>';
+      const signedIn=await numberOfSignIns(env.DB);
+      body+='<h2 id="staff-management">จัดการพนักงาน</h2><form method="get" action="/account#staff-management" style="margin:0 0 12px"><button type="submit">อัปเดตรายชื่อ</button></form><div class="account-summary"><div><strong>'+esc(signedIn===null?'–':signedIn.toLocaleString('th-TH'))+'</strong><span>บัญชี Google ที่เข้าสู่ระบบ</span></div><div><strong>'+Number(counts?.total||0)+'</strong><span>บัญชีพนักงานทั้งหมด</span></div><div><strong>'+Number(counts?.pending||0)+'</strong><span>รออนุมัติ</span></div><div><strong>'+Number(counts?.active||0)+'</strong><span>อนุมัติแล้ว</span></div></div><p>ยอดเข้าสู่ระบบนับบัญชีละหนึ่งครั้งตั้งแต่เปิดตัวนับ ไม่ใช่คนที่ออนไลน์ ยอดพนักงานนับจากคำขอลงทะเบียน · แสดงรายชื่อไม่เกิน 500 บัญชีล่าสุด</p>';
       for(const m of results){
         body+='<article><strong>'+esc(m.email)+'</strong><p>'+esc(m.role)+' · '+esc(m.status)+'</p>';
         if(m.status==='pending')body+='<form method="post" action="/account/approve"><input type="hidden" name="id" value="'+esc(m.id)+'"><select name="role" aria-label="สิทธิ์"><option value="employee">พนักงาน</option><option value="accounting">บัญชี</option></select><button>อนุมัติ</button></form>';
