@@ -4,8 +4,10 @@ import { business } from './business.mjs';
 
 const headers = {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function page(title, body, status=200) {
-  return new Response('<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OHO-HILL | '+esc(title)+'</title><style>body{font:16px system-ui,sans-serif;background:#f5f6f5;color:#17211e;margin:0}main{max-width:760px;margin:auto;padding:28px 18px}article{background:white;border:1px solid #dfe5e1;border-radius:16px;padding:20px;margin:14px 0;overflow-wrap:anywhere}button,select,a.action{font:inherit;padding:12px;border-radius:10px;border:1px solid #82938a}button,a.action{background:#17372b;color:white;cursor:pointer;text-decoration:none;display:inline-block}form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}a{color:#174d3a}p{line-height:1.6}.oho-brand-art{display:block;width:min(165px,48vw);height:auto;color:#17211e;margin:.65rem 0}.account-summary{display:flex;gap:10px;flex-wrap:wrap}.account-summary div{min-width:9em;background:#edf3ee;border-radius:12px;padding:10px}.account-summary strong,.account-summary span{display:block}.account-summary strong{font-size:1.5rem}.account-summary span{font-size:.85rem}</style><main><p>OHO–HILL · ONE STOP SERVICE</p><h1>'+esc(title)+'</h1>'+body+'</main></html>',{status,headers});
+const ohoTeamDockStyles="<style>\n.oho-icon{width:50px;height:34px;display:inline-grid;place-items:center;position:relative;isolation:isolate;flex:none;border-radius:11px;color:#fdf0ec;background:#4b3545;vertical-align:middle}\n.oho-icon svg{position:relative;width:43px;height:29px;display:block}\n.oho-icon .oho-accent{color:#ffcf98}\n.oho-icon--production{overflow:hidden;background:#594653}\n.oho-icon--production:before,.oho-icon--production:after{content:\"\";position:absolute;z-index:-1;pointer-events:none}\n.oho-icon--production:before{inset:-22px;background:conic-gradient(from 25deg,#705667 4%,#d4c9d5 16%,#7a6477 26%,#52414f 46%,#b39e87 66%,#f1c582 78%,#74595f 89%,#705667);animation:oho-rim 6s linear infinite}\n.oho-icon--production:after{inset:1px;border-radius:10px;background:#412f3e}\n@keyframes oho-rim{to{transform:rotate(1turn)}}\n@media(prefers-reduced-motion:reduce){.oho-icon--production:before{animation:none}}\n\n.oho-team-dock{position:fixed;z-index:100;left:50%;bottom:max(9px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 22px),440px);box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border:1px solid #ba9fae66;border-radius:19px;background:#251b23;color:#fff5ef;box-shadow:0 6px 28px #22182247}\n.oho-team-dock a{display:grid;min-height:47px;justify-items:center;align-content:center;gap:3px;min-width:0;border-radius:12px;text-align:center;text-decoration:none;font:600 11px/1.2 system-ui,sans-serif;color:#fff5ef}\n.oho-team-dock a:hover,.oho-team-dock a:focus-visible,.oho-team-dock a[aria-current=page]{background:#574052;outline-offset:1px}\n.oho-team-dock .oho-icon{width:43px;height:27px}.oho-team-dock .oho-icon svg{width:38px;height:23px}\nbody:has(.oho-team-dock){padding-bottom:calc(74px + env(safe-area-inset-bottom))}@media print{.oho-team-dock{display:none!important}body:has(.oho-team-dock){padding-bottom:0}}\n</style>";
+const ohoTeamDockHtml="<nav class=\"oho-team-dock\" aria-label=\"เมนู OHO\"><a href=\"https://www.ohoproduction-co.com/\"><span class=\"oho-icon oho-icon--production\" aria-hidden=\"true\"><svg viewBox=\"0 0 48 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M6 11h4l2-3h6l2 3h5a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Z\"/><circle cx=\"15.5\" cy=\"18\" r=\"4.6\" class=\"oho-accent\"/><path d=\"M22 14h2M33 13l8-4 3 8-9 2-2-6Zm5 6v6m-4 2 4-2 4 2m1-19 2-2m-1 5 3-1\" class=\"oho-accent\"/></svg></span><span>OHO Production</span></a><a href=\"https://www.ohoproduction-co.com/oho-production/crew/\"><span class=\"oho-icon oho-icon--crew\" aria-hidden=\"true\"><svg viewBox=\"0 0 48 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><rect x=\"4.5\" y=\"4.5\" width=\"18\" height=\"22\" rx=\"2.5\"/><path d=\"M4.5 10h-2m2 5h-2m2 5h-2m7-9h8m-8 5h8m-8 5h4\"/><circle cx=\"30.5\" cy=\"10.5\" r=\"2.65\" class=\"oho-accent\"/><circle cx=\"40.5\" cy=\"10.5\" r=\"2.65\" class=\"oho-accent\"/><path d=\"M26.5 19a4 4 0 0 1 8 0m2 0a4 4 0 0 1 8 0M25.5 21h20m-17.5 0v5m15-5v5\" class=\"oho-accent\"/></svg></span><span>Crew</span></a><a href=\"/hill/\" data-oho-local-hill><span class=\"oho-icon oho-icon--hill\" aria-hidden=\"true\"><svg viewBox=\"0 0 48 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M10 5h11l5 5v17H10a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm11 0v5h5m-13 5h8m-8 4h8m-8 4h5\"/><rect x=\"29\" y=\"9\" width=\"13\" height=\"18\" rx=\"2\" class=\"oho-accent\"/><path d=\"M32 12h7v4h-7zm0 7h1m4 0h2m-7 4h1m4 0h2\" class=\"oho-accent\"/></svg></span><span>OHO HILL</span></a></nav>";
+function page(title, body, status=200, teamDock=false) {
+  return new Response('<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OHO-HILL | '+esc(title)+'</title>'+ (teamDock?ohoTeamDockStyles:'') +'<style>body{font:16px system-ui,sans-serif;background:#f5f6f5;color:#17211e;margin:0}main{max-width:760px;margin:auto;padding:28px 18px}article{background:white;border:1px solid #dfe5e1;border-radius:16px;padding:20px;margin:14px 0;overflow-wrap:anywhere}button,select,a.action{font:inherit;padding:12px;border-radius:10px;border:1px solid #82938a}button,a.action{background:#17372b;color:white;cursor:pointer;text-decoration:none;display:inline-block}form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}a{color:#174d3a}p{line-height:1.6}.oho-brand-art{display:block;width:min(165px,48vw);height:auto;color:#17211e;margin:.65rem 0}.account-summary{display:flex;gap:10px;flex-wrap:wrap}.account-summary div{min-width:9em;background:#edf3ee;border-radius:12px;padding:10px}.account-summary strong,.account-summary span{display:block}.account-summary strong{font-size:1.5rem}.account-summary span{font-size:.85rem}</style><main><p>OHO–HILL · ONE STOP SERVICE</p><h1>'+esc(title)+'</h1>'+body+'</main>'+(teamDock?ohoTeamDockHtml:'')+'</html>',{status,headers});
 }
 const redirect = path => new Response(null,{status:303,headers:{Location:path,'Cache-Control':'no-store'}});
 let cachedIssuer, jwks;
@@ -40,7 +42,7 @@ function accountBody(identity,u){
   const top=''+ohoBrand('account')+'<article><p>บัญชี Google: '+esc(identity.email)+'</p><p>สถานะ: '+esc(u?.status==='active'?'อนุมัติแล้ว':u?.status==='pending'?'รออนุมัติ':u?.status==='revoked'?'ระงับสิทธิ์':'ยังไม่ลงทะเบียน')+'</p></article>';
   return top+'<p><a href="/cdn-cgi/access/logout">ออกจากระบบ</a></p>';
 }
-function signedInHeader(response,who,user,homepage) {
+function signedInHeader(response,who,user,homepage,teamDock=false) {
   const email=esc(who.email);
   const gear=user?.role==='owner'&&user.status==='active'?'<a class="oho-session-gear" href="/account#staff-management" aria-label="ตั้งค่าและจัดการพนักงาน" title="ตั้งค่าและจัดการพนักงาน"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.7V9.6L4.2 7.9 5.9 5l2.3.8 1.6-.9z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></a>':'';
   const profile='<nav class="oho-session" aria-label="บัญชีที่เข้าสู่ระบบ"><a class="oho-session-profile" href="/account"><span>ล็อกอินแล้ว</span><strong>'+email+'</strong></a><a class="oho-session-logout" href="/cdn-cgi/access/logout">ออกจากระบบ</a>'+gear+'</nav>';
@@ -51,6 +53,9 @@ function signedInHeader(response,who,user,homepage) {
     .on('a[href="/"]',{element(e){e.setAttribute('href','/hill/');}})
     .on('header.site-head .oho-production-mark',{element(e){e.remove();}})
     .on('head',{element(e){e.append(baseBranding,{html:true});}});
+  if(teamDock&&user?.status==='active'){
+    transform.on('head',{element(e){e.append(ohoTeamDockStyles,{html:true});}}).on('body',{element(e){e.append(ohoTeamDockHtml,{html:true});}});
+  }
   // The archive is private; the icon is inserted only after authentication.
   if(user?.status==='active'&&user.role==='owner'){
     transform.on('head',{element(e){e.append('<style>.oho-archive-link{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:44px;padding:0 10px;border:1px solid var(--line,#9ba9a3);border-radius:10px;text-decoration:none;color:inherit;font-size:13px;white-space:nowrap}.oho-archive-link svg{width:21px;height:21px;flex:none}@media(max-width:460px){.oho-archive-link span{display:none}}@media print{.oho-archive-link{display:none!important}}</style>',{html:true});}})
@@ -139,7 +144,7 @@ async function handle(request,env){
   if(!['GET','HEAD'].includes(request.method))return page('ไม่รองรับคำขอ','',405);
   if(path==='/employee'||path==='/employee/')return redirect(u?.status==='active'?'/hill/':'/account');
   if(hillHome&&u?.role==='employee'&&u.status==='active'){
-    return page('หน้าแรกพนักงาน',accountBody(who,u)+'<article><h2>Dashboard พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>');
+    return page('หน้าแรกพนักงาน',accountBody(who,u)+'<article><h2>Dashboard พนักงาน</h2><p>บัญชีได้รับอนุมัติแล้ว</p><p>ระบบจองคิวยังไม่เปิดให้ใช้งาน</p></article><p><a class="action" href="/account">บัญชีของฉัน</a></p>',200,true);
   }
   if(path==='/account'||path==='/account/'){
     let body=accountBody(who,u);
@@ -160,7 +165,7 @@ async function handle(request,env){
         body+='</article>';
       }
     }
-    return page('บัญชีของฉัน',body);
+    return page('บัญชีของฉัน',body,200,u?.status==='active');
   }
   if(!u||u.status!=='active'||!['owner','accounting'].includes(u.role))return redirect('/account');
   // Existing UI is still local-only; the authenticated API is available separately.
@@ -171,8 +176,9 @@ async function handle(request,env){
   const safe=new Headers(response.headers);safe.set('Cache-Control','private, no-store');
   const output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
   if(request.method==='GET'&&response.ok&&/^text\/html\b/i.test(safe.get('Content-Type')||'')){
-    return signedInHeader(output,who,u,hillHome);
+    return signedInHeader(output,who,u,hillHome,hillHome||path==='/services/'||path==='/services/index.html');
   }
   return output;
 }
 export default {async fetch(request,env){try{return await handle(request,env);}catch{return page('ระบบยังไม่พร้อม','<p>กรุณาติดต่อผู้ดูแลระบบเพื่อตรวจสอบการตั้งค่า</p>',503);}}};
+
