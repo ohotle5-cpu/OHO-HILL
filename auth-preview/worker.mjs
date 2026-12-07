@@ -85,6 +85,7 @@ async function numberOfSignIns(db){
 async function handle(request,env){
   const url=new URL(request.url),path=url.pathname;
   const hillHome=path==='/hill/'||path==='/hill/index.html';
+  if(url.hostname==='hill.ohoproduction-co.com'&&path==='/'&&['GET','HEAD'].includes(request.method))return redirect('/hill/');
   // Only exact public portfolio routes are exempt. All other paths keep existing authentication.
   const publicPage=publicProduction(request,path);
   if(publicPage)return publicPage;
