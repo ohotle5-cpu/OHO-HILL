@@ -89,8 +89,23 @@ export async function business(request,env,user){
   const expected='wht-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
   if(id!==expected)return json({error:'invalid reference'},400);
  }
+ const isQuote=kind==='document'&&body.payload.kind==='quote';
+ let quoteKey='';
+ if(isQuote){
+  const p=body.payload,n=p.fields?.number;
+  if(typeof n!=='string'||n.length>150||(!n.trim()&&p.tracking!=='draft'))return json({error:'invalid quotation number'},400);
+  if(n.trim()){
+   const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.normalize('NFKC').trim().toLowerCase()));
+   quoteKey='quote-'+Array.from(new Uint8Array(d),v=>v.toString(16).padStart(2,'0')).join('');
+  }
+  if(id!==quoteKey&&!/^quote-draft-[a-f0-9-]{36}$/.test(id))return json({error:'invalid quotation ID'},400);
+  body.payload.quoteNumberKey=quoteKey;
+ }
  const payload=JSON.stringify(body.payload);
- const stmt=body.version===0?env.DB.prepare('INSERT OR IGNORE INTO business_records(workspace_id,kind,id,payload,created_by,updated_by) VALUES(?,?,?,?,?,?)').bind(workspace,kind,id,payload,user.id,user.id):env.DB.prepare('UPDATE business_records SET payload=?,version=version+1,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND kind=? AND id=? AND version=?').bind(payload,user.id,workspace,kind,id,body.version);
+ // Check uniqueness within the same SQL write, including legacy number-derived records.
+ const condition=quoteKey?"NOT EXISTS (SELECT 1 FROM business_records AS other WHERE other.workspace_id=? AND other.kind='document' AND other.id<>? AND (other.id=? OR json_extract(other.payload,'$.quoteNumberKey')=?))":"1=1";
+ const guards=quoteKey?[workspace,id,quoteKey,quoteKey]:[];
+ const stmt=body.version===0?env.DB.prepare('INSERT OR IGNORE INTO business_records(workspace_id,kind,id,payload,created_by,updated_by) SELECT ?,?,?,?,?,? WHERE '+condition).bind(workspace,kind,id,payload,user.id,user.id,...guards):env.DB.prepare('UPDATE business_records SET payload=?,version=version+1,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND kind=? AND id=? AND version=? AND '+condition).bind(payload,user.id,workspace,kind,id,body.version,...guards);
  const res=await env.DB.batch([stmt,env.DB.prepare("INSERT INTO business_audit(workspace_id,member_id,kind,record_id,action) SELECT ?,?,?,?,? WHERE changes()=1").bind(workspace,user.id,kind,id,body.version===0?'create':'update')]);
  if(res[0].meta.changes!==1)return json({error:'version conflict'},409);
  return json({id,version:body.version+1},body.version===0?201:200);
